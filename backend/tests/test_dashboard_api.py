@@ -74,20 +74,43 @@ def test_dashboard_aggregates_saved_analyses(client: TestClient) -> None:
     assert kinds == {"analysis", "resume"}
 
 
-def test_potential_gain_matches_scoring_formula(client: TestClient) -> None:
+def test_potential_gain_comes_from_the_scoring_engine(client: TestClient) -> None:
     headers = register_and_login(client, "d2@example.com")
     resume_id = upload_resume(client, headers)
     analysis = analyze(client, headers, resume_id, BACKEND_JD).json()
-    components = analysis["breakdown"]["components"]
-
-    expected = 100 * (
-        components["skill_coverage"]["weight"]
-        + components["semantic_similarity"]["weight"] * components["semantic_similarity"]["normalized"]
-    ) - analysis["overall_score"]
+    scoring = analysis["breakdown"]["scoring"]
 
     latest = client.get("/dashboard", headers=headers).json()["latest"]
-    assert latest["potential_gain"] == pytest.approx(expected, abs=0.11)
+    assert scoring["potential_overall"] > analysis["overall_score"]
+    assert latest["potential_gain"] == pytest.approx(
+        scoring["potential_overall"] - analysis["overall_score"], abs=0.11
+    )
     assert latest["potential_gain"] > 0
+
+
+def test_potential_gain_for_an_analysis_saved_with_the_earlier_formula(client: TestClient) -> None:
+    from app.models.analysis import Analysis
+    from tests.conftest import TestingSessionLocal
+
+    headers = register_and_login(client, "d4@example.com")
+    resume_id = upload_resume(client, headers)
+    created = analyze(client, headers, resume_id, BACKEND_JD).json()
+
+    with TestingSessionLocal() as db:
+        row = db.get(Analysis, created["id"])
+        legacy = dict(row.breakdown)
+        legacy.pop("scoring")
+        legacy["components"] = {
+            "skill_coverage": {"value": 0.5, "weight": 0.6, "matched_count": 3, "required_count": 6},
+            "semantic_similarity": {"raw_cosine": 0.5, "normalized": 0.5, "weight": 0.4, "floor": 0.2, "ceiling": 0.7},
+        }
+        row.breakdown = legacy
+        row.overall_score = 50.0
+        db.commit()
+
+    latest = client.get("/dashboard", headers=headers).json()["latest"]
+    # 100 * (0.6 * 1.0 + 0.4 * 0.5) - 50
+    assert latest["potential_gain"] == 30.0
 
 
 def test_potential_gain_is_null_when_job_has_no_known_skills(client: TestClient) -> None:

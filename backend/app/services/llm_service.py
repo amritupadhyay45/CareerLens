@@ -127,14 +127,28 @@ def _truncate(text: str, max_chars: int) -> str:
     return text if len(text) <= max_chars else text[:max_chars] + "\n[truncated]"
 
 
+def _score_components(analysis: dict) -> list[dict] | None:
+    scoring = analysis.get("scoring")
+    if not scoring:
+        return None
+    return [
+        {"component": c["label"], "weight_points": c["weight_used"], "value": c["value"]}
+        for c in scoring["components"]
+    ]
+
+
 def _facts(analysis: dict) -> dict:
-    return {
+    facts = {
         "overall_score": analysis["overall_score"],
         "matched_skills": analysis["matched_skills"],
         "missing_skills": analysis["missing_skills"],
         "related_skills": analysis["related_skills"],
         "skill_coverage": analysis["components"]["skill_coverage"],
     }
+    components = _score_components(analysis)
+    if components:
+        facts["score_components"] = components
+    return facts
 
 
 def _context_block(

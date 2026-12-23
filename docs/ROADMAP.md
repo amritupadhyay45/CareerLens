@@ -29,6 +29,11 @@ next one starts. A box is ticked only after that verification.
 - [x] **F. Reports**
   - Downloadable analysis report
 
+## Scoring model
+
+- [x] Six-component ATS-style score (keywords 30, skills 25, experience 20, education 10,
+  structure 10, semantic 5); see `docs/SCORING.md`
+
 ## Engineering phases
 
 - [ ] **G. Testing and security** (rate limits, security headers, secret checks,

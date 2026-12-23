@@ -60,8 +60,8 @@ export default function LatestAnalysisCard({ latest }: { latest: LatestAnalysis 
                 Up to +{latest.potential_gain.toFixed(1)} points
               </span>{' '}
               if your resume covered all {latest.missing_skills.length} missing skills, with
-              semantic similarity unchanged. This is a calculation from the scoring formula,
-              not a prediction.
+              everything else unchanged. This is a calculation from the scoring formula, not
+              a prediction.
             </div>
           )}
 

@@ -210,3 +210,25 @@ def test_experience_score_is_none_when_the_job_states_no_years() -> None:
     )
     assert insights["experience"]["score"] is None
     assert "does not state" in insights["experience"]["note"]
+
+
+def test_keywords_skip_place_names_and_nice_to_have_lines() -> None:
+    job = (
+        "Backend role in Bengaluru, India.\n"
+        "You will own observability dashboards and alerting.\n"
+        "Familiarity with Kafka message queues is a plus."
+    )
+    default = extract_job_keywords(job)
+    required_only = extract_job_keywords(job, skip_optional=True)
+
+    assert "bengaluru" not in default and "india" not in default
+    assert "kafka" in default
+    assert "observability" in required_only
+    assert "kafka" not in required_only and "queue" not in required_only
+
+
+def test_keyword_coverage_only_counts_required_keywords() -> None:
+    job = "You will own observability dashboards.\nKafka queues are a plus."
+    coverage = keyword_coverage(job, "Wrote dashboards for services.")
+    assert "kafka" not in coverage["matched"] + coverage["missing"]
+    assert "dashboard" in coverage["matched"] and "observability" in coverage["missing"]

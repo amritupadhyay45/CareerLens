@@ -35,6 +35,16 @@ KEY_SKILLS_SHOWN = 4
 
 
 def _potential_gain(breakdown: dict, overall_score: float) -> float | None:
+    """Extra points if every missing skill were on the resume, everything else unchanged.
+
+    Version-2 analyses carry this value from the scoring engine; analyses saved with
+    the earlier two-part formula are recomputed with that formula.
+    """
+    scoring = breakdown.get("scoring")
+    if scoring is not None:
+        potential = scoring.get("potential_overall")
+        return None if potential is None else round(max(0.0, potential - overall_score), 1)
+
     components = breakdown["components"]
     coverage = components["skill_coverage"]
     if coverage["value"] is None or not breakdown["missing_skills"]:

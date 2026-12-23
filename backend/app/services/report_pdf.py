@@ -49,6 +49,13 @@ def _percent(value: float | None) -> str:
     return "n/a" if value is None else f"{round(value * 100)}%"
 
 
+def _weight_text(component: dict) -> str:
+    nominal, used = component["nominal_weight"], component["weight_used"]
+    if component["value"] is None:
+        return f"{nominal} (not measured)"
+    return str(nominal) if used == nominal else f"{nominal} (counts as {used:g})"
+
+
 class _Report(FPDF):
     def footer(self) -> None:
         self.set_y(-11)
@@ -182,6 +189,12 @@ class _Builder:
         pdf.cell(0, 14, f"out of 100  -  {score_band(score)}", new_x="LMARGIN", new_y="NEXT")
         pdf.ln(2)
 
+        if self.breakdown.get("scoring"):
+            self.scoring_table(self.breakdown["scoring"])
+            for note in self.breakdown.get("notes", []):
+                self.text(note, size=SMALL, color=MUTED)
+            return
+
         skill_note = (
             f"{skills['matched_count']} of {skills['required_count']} skills from the job description "
             "appear in your resume."
@@ -211,6 +224,24 @@ class _Builder:
             )
         for note in self.breakdown.get("notes", []):
             self.text(note, size=SMALL, color=MUTED)
+
+    def scoring_table(self, scoring: dict) -> None:
+        self.table(
+            ["Component", "Weight", "Result", "Points"],
+            [
+                [
+                    c["label"],
+                    _weight_text(c),
+                    _percent(c["value"]),
+                    f"{c['points']:.1f}",
+                ]
+                for c in scoring["components"]
+            ] + [["ATS-style match score", "100", "", f"{scoring['overall']:.1f}"]],
+            (70, 50, 30, 30),
+        )
+        self.pdf.ln(2)
+        for c in scoring["components"]:
+            self.text(f"{c['label']}: {c['detail']}", size=SMALL, color=MUTED)
 
     def skills_block(self) -> None:
         matched, missing = self.breakdown["matched_skills"], self.breakdown["missing_skills"]
@@ -337,6 +368,20 @@ class _Builder:
         skill_w = round(components["skill_coverage"]["weight"] * 100)
         sem_w = round(components["semantic_similarity"]["weight"] * 100)
         self.heading("How to read this report")
+        if self.breakdown.get("scoring"):
+            self.bullets([
+                "Score = keywords 30 + skills 25 + experience 20 + education 10 + structure 10 + "
+                "semantic 5 points, each multiplied by that component's result (0-100%).",
+                "A component that cannot be measured for a posting is left out; its weight is shared "
+                "among the other job-fit components so they still total 90 points. Resume structure "
+                "always keeps its own 10 points.",
+                "The weights are fixed heuristics, not values trained on hiring outcomes.",
+                "Skills are detected from a curated list, so a skill outside that list is not seen.",
+                "This is an ATS-style estimate, not the score of any real applicant tracking system: "
+                "those parse differently and do not publish their rules.",
+                "A high score does not guarantee an interview, and a low score does not rule you out.",
+            ])
+            return
         self.bullets([
             f"Overall score = {skill_w}% skill coverage + {sem_w}% semantic similarity. The weights "
             "and the rescaling bounds are fixed heuristics, not values trained on hiring outcomes.",

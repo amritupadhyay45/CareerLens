@@ -133,27 +133,31 @@ expiry) using `PyJWT`.
 
 ## Resume–Job Matching
 
-- `POST /analyses` — score a stored resume against a pasted job description
-- `GET /analyses`, `GET /analyses/{id}`, `DELETE /analyses/{id}`
+- `POST /analyses` scores a stored resume against a pasted job description
+- `GET /analyses`, `GET /analyses/{id}`, `DELETE /analyses/{id}`, `POST /analyses/{id}/rerun`
 
 At upload, resume text is split into chunks and embedded locally with
 `all-MiniLM-L6-v2` (384-dim), then stored in a pgvector column with an HNSW
 cosine index. For each job-description chunk, the nearest resume chunk is found
 with a pgvector query.
 
-```
-overall = 100 * (0.6 * skill_coverage + 0.4 * semantic_similarity)
-```
+The headline number is an **ATS-style match score** from six explainable components
+(required keywords 30, skills 25, experience relevance 20, education relevance 10,
+resume structure 10, semantic similarity 5). Components a posting gives nothing to
+compare are left out and their weight is shared among the others; resume structure
+always keeps its 10 points. It is a heuristic and **not the score of any real
+applicant tracking system**. The full rules, a worked example and the limits are in
+[`docs/SCORING.md`](docs/SCORING.md). Every response includes each component's weight,
+result, points and a plain-language explanation, plus matched / missing / related skills
+and the passages behind the semantic part.
 
-The weights and the cosine rescaling bounds (0.20–0.70) are hand-picked
-heuristics, not calibrated on labelled data. Every response includes the
-components, matched/missing skills, related skills and the passages behind the
-semantic score so the number can be audited.
+Known limitations: skills outside `skills_taxonomy.py` are not detected, and a short
+job description yields one chunk, so its semantic part is coarse.
 
 ## Match insights
 
-Each analysis also stores deterministic extras next to the score (they explain
-it and never change `overall_score`):
+Each analysis also stores deterministic extras next to the score (they explain it; the
+score itself comes from the six components in `docs/SCORING.md`):
 
 - Skill comparison table with occurrence counts in the resume and the job
 - Skill categories, a coverage radar, and a matched / missing / extra split

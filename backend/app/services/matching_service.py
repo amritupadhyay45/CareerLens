@@ -1,15 +1,10 @@
-"""Resume-to-job matching with an explainable score.
+"""Resume-to-job matching: gathers the facts, then scores them with scoring_service.
 
-overall = 100 * (SKILL_WEIGHT * skill_coverage + SEMANTIC_WEIGHT * semantic)
-
-skill_coverage  share of the job's taxonomy skills that appear in the resume.
-semantic        for every job-description chunk, cosine similarity to the
-                closest resume chunk (found with a pgvector query), averaged
-                and rescaled from [SEMANTIC_FLOOR, SEMANTIC_CEILING] to [0, 1].
-
-The weights and the rescaling bounds are hand-picked heuristics, not values
-fitted against labelled data. They are returned with every result so the
-score can be audited.
+The semantic component is, for every job-description chunk, the cosine similarity
+to the closest resume chunk (a pgvector query), averaged and rescaled from
+[SEMANTIC_FLOOR, SEMANTIC_CEILING] to [0, 1]. The bounds are hand-picked
+heuristics, not values fitted against labelled data. The six-component formula and
+its weights live in scoring_service.
 """
 
 import uuid
@@ -20,11 +15,13 @@ from sqlalchemy.orm import Session
 from app.models.resume import Resume
 from app.models.resume_chunk import ResumeChunk
 from app.services.embedding_service import chunk_text, embed_texts
+from app.services import scoring_service
 from app.services.insights_service import build_insights
-from app.services.skill_extractor import extract_skills
+from app.services.job_requirements import education_requirement, education_score, resume_education, split_skills
+from app.services.resume_quality import build_quality_report
+from app.services.resume_structure import parse_structure
+from app.services.skill_extractor import extract_skills, find_skill_mentions
 
-SKILL_WEIGHT = 0.6
-SEMANTIC_WEIGHT = 0.4
 SEMANTIC_FLOOR = 0.20
 SEMANTIC_CEILING = 0.70
 RELATED_SKILL_THRESHOLD = 0.60
@@ -85,6 +82,13 @@ def _best_chunk_matches(
     return matches
 
 
+def _applied_skills(resume: Resume) -> set[str] | None:
+    """Skills that appear in the Experience or Projects text (not only in a skills list)."""
+    sections = parse_structure(resume.extracted_text).sections
+    text = "\n".join(sections[name] for name in ("experience", "projects") if name in sections)
+    return {m.skill for m in find_skill_mentions(text)} if text else None
+
+
 def compute_match(db: Session, resume: Resume, job_description: str) -> dict:
     job_skills = extract_skills(job_description)
     resume_skills = list(resume.parsed_data.get("skills", []))
@@ -95,26 +99,8 @@ def compute_match(db: Session, resume: Resume, job_description: str) -> dict:
 
     job_chunks = chunk_text(job_description)[:MAX_JOB_CHUNKS]
     matches = _best_chunk_matches(db, resume.id, job_chunks)
-    raw_semantic = (
-        sum(m["similarity"] for m in matches) / len(matches) if matches else 0.0
-    )
+    raw_semantic = sum(m["similarity"] for m in matches) / len(matches) if matches else 0.0
     semantic_score = _rescale(raw_semantic, SEMANTIC_FLOOR, SEMANTIC_CEILING)
-
-    notes: list[str] = []
-    if job_skills:
-        skill_coverage = len(matched) / len(job_skills)
-        skill_weight, semantic_weight = SKILL_WEIGHT, SEMANTIC_WEIGHT
-    else:
-        skill_coverage = None
-        skill_weight, semantic_weight = 0.0, 1.0
-        notes.append(
-            "No known skills were found in the job description, so the score "
-            "uses semantic similarity only."
-        )
-
-    overall = 100 * (
-        skill_weight * (skill_coverage or 0.0) + semantic_weight * semantic_score
-    )
 
     top_passages = sorted(matches, key=lambda m: m["similarity"], reverse=True)
     insights = build_insights(
@@ -125,26 +111,58 @@ def compute_match(db: Session, resume: Resume, job_description: str) -> dict:
         matched=matched,
         missing=missing,
     )
+    related = _find_related_skills(missing, resume_skills)
+
+    required_skills, optional_skills = split_skills(job_description)
+    education_value, education_detail = education_score(
+        education_requirement(job_description),
+        resume_education(parse_structure(resume.extracted_text).sections.get("education", "")),
+    )
+    scoring = scoring_service.score(
+        scoring_service.ScoringInputs(
+            required_skills=required_skills,
+            optional_skills=optional_skills,
+            resume_skills=resume_skill_set,
+            related_skills={item["missing_skill"]: item["similarity"] for item in related},
+            keyword_matched=insights["keywords"]["matched"],
+            keyword_missing=insights["keywords"]["missing"],
+            required_years=insights["experience"]["required_years"],
+            resume_years=insights["experience"]["resume_years"],
+            applied_skills=_applied_skills(resume),
+            education_value=education_value,
+            education_detail=education_detail,
+            structure_value=build_quality_report(resume.extracted_text, resume.parsed_data)["score"] / 100,
+            semantic_value=semantic_score,
+        )
+    )
+
+    weights_used = {c["key"]: c["weight_used"] / 100 for c in scoring["components"]}
+    skill_coverage = len(matched) / len(job_skills) if job_skills else None
+    notes = list(scoring["notes"])
+    if not job_skills:
+        notes.insert(0, "No known skills were found in the job description, so skills could not be compared.")
+
     return {
-        "overall_score": round(overall, 1),
+        "overall_score": scoring["overall"],
+        "scoring": scoring,
         "components": {
             "skill_coverage": {
                 "value": None if skill_coverage is None else round(skill_coverage, 3),
-                "weight": skill_weight,
+                "weight": weights_used["skills"],
                 "matched_count": len(matched),
                 "required_count": len(job_skills),
             },
             "semantic_similarity": {
                 "raw_cosine": round(raw_semantic, 3),
                 "normalized": round(semantic_score, 3),
-                "weight": semantic_weight,
+                "weight": weights_used["semantic"],
                 "floor": SEMANTIC_FLOOR,
                 "ceiling": SEMANTIC_CEILING,
             },
         },
         "matched_skills": matched,
         "missing_skills": missing,
-        "related_skills": _find_related_skills(missing, resume_skills),
+        "related_skills": related,
         "top_matching_passages": top_passages[:TOP_PASSAGES],
         "weakest_passages": top_passages[-TOP_PASSAGES:][::-1]
         if len(top_passages) > TOP_PASSAGES

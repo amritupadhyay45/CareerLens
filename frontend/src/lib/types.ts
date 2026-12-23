@@ -59,6 +59,7 @@ export interface Breakdown {
   weakest_passages: Passage[]
   notes: string[]
   insights?: Insights
+  scoring?: Scoring
 }
 
 export interface SkillGapExplanation {
@@ -380,4 +381,24 @@ export interface ApplicationInput {
 export interface ApplicationPipeline {
   total: number
   by_status: Record<ApplicationStatus, number>
+}
+
+export interface ScoringComponent {
+  key: 'keywords' | 'skills' | 'experience' | 'education' | 'structure' | 'semantic'
+  label: string
+  nominal_weight: number
+  weight_used: number
+  value: number | null
+  points: number
+  detail: string
+  matched: string[]
+  missing: string[]
+}
+
+export interface Scoring {
+  version: number
+  overall: number
+  potential_overall: number | null
+  components: ScoringComponent[]
+  notes: string[]
 }

@@ -4,6 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import Alert from '../components/Alert'
 import CategoryRadar from '../components/analysis/CategoryRadar'
 import HighlightedJob from '../components/analysis/HighlightedJob'
+import ScoreBreakdown from '../components/analysis/ScoreBreakdown'
 import ScoreRings from '../components/analysis/ScoreRings'
 import SignalsPanel from '../components/analysis/SignalsPanel'
 import SkillComparisonTable from '../components/analysis/SkillComparisonTable'
@@ -208,38 +209,51 @@ export default function AnalysisDetailPage() {
           {note}
         </Alert>
       ))}
-      {!insights && (
+      {!breakdown.scoring && (
         <Alert kind="info">
-          This analysis was saved before the detailed insights existed. Use Re-run to add them;
-          the overall score is recalculated with the same formula and your AI recommendations
-          are kept.
+          This analysis was scored with the earlier two-part formula (60% skills + 40% semantic).
+          Use Re-run to score it with the six-component ATS-style model; the number will change
+          and your AI recommendations are kept.
+        </Alert>
+      )}
+      {breakdown.scoring && !insights && (
+        <Alert kind="info">
+          This analysis was saved before the detailed insights existed. Use Re-run to add them.
         </Alert>
       )}
 
       <ScoreRings breakdown={breakdown} overall={analysis.overall_score} />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Section title="How the score was calculated">
-          <WeightedBar
-            label="Skill coverage"
-            value={skills.value}
-            weight={skills.weight}
-            detail={
-              skills.required_count === 0
-                ? 'No known skills found in the job description.'
-                : `${skills.matched_count} of ${skills.required_count} skills from the job description appear in your resume.`
-            }
-          />
-          <WeightedBar
-            label="Semantic similarity"
-            value={semantic.normalized}
-            weight={semantic.weight}
-            detail={`Raw cosine similarity ${semantic.raw_cosine.toFixed(2)}, rescaled from ${semantic.floor} to ${semantic.ceiling}.`}
-          />
-          <p className="text-xs text-slate-500">
-            Weights and rescaling bounds are fixed heuristics, not trained values.
-          </p>
-        </Section>
+        {breakdown.scoring ? (
+          <div className="lg:col-span-2">
+            <Section title="How the ATS-style score is built">
+              <ScoreBreakdown scoring={breakdown.scoring} />
+            </Section>
+          </div>
+        ) : (
+          <Section title="How the score was calculated">
+            <WeightedBar
+              label="Skill coverage"
+              value={skills.value}
+              weight={skills.weight}
+              detail={
+                skills.required_count === 0
+                  ? 'No known skills found in the job description.'
+                  : `${skills.matched_count} of ${skills.required_count} skills from the job description appear in your resume.`
+              }
+            />
+            <WeightedBar
+              label="Semantic similarity"
+              value={semantic.normalized}
+              weight={semantic.weight}
+              detail={`Raw cosine similarity ${semantic.raw_cosine.toFixed(2)}, rescaled from ${semantic.floor} to ${semantic.ceiling}.`}
+            />
+            <p className="text-xs text-slate-500">
+              Weights and rescaling bounds are fixed heuristics, not trained values.
+            </p>
+          </Section>
+        )}
 
         {insights ? (
           <Section title="Matched, missing and extra skills">

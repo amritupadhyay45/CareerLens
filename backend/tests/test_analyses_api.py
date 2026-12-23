@@ -249,6 +249,60 @@ def test_cannot_rerun_another_users_analysis(client: TestClient) -> None:
     assert client.post(f"/analyses/{analysis_id}/rerun", headers=bob).status_code == 404
 
 
+def test_analysis_uses_the_six_component_score(client: TestClient) -> None:
+    headers = register_and_login(client, "s1@example.com")
+    resume_id = upload_resume(client, headers)
+    body = analyze(client, headers, resume_id, BACKEND_JD).json()
+    scoring = body["breakdown"]["scoring"]
+
+    assert scoring["version"] == 2
+    assert [c["key"] for c in scoring["components"]] == [
+        "keywords", "skills", "experience", "education", "structure", "semantic",
+    ]
+    assert {c["key"]: c["nominal_weight"] for c in scoring["components"]} == {
+        "keywords": 30, "skills": 25, "experience": 20, "education": 10, "structure": 10, "semantic": 5,
+    }
+    assert body["overall_score"] == scoring["overall"]
+    assert sum(c["weight_used"] for c in scoring["components"]) == pytest.approx(100, abs=0.2)
+    assert sum(c["points"] for c in scoring["components"]) == pytest.approx(body["overall_score"], abs=0.3)
+    # BACKEND_JD states no degree, so education cannot be measured for it.
+    education = next(c for c in scoring["components"] if c["key"] == "education")
+    assert education["value"] is None and education["weight_used"] == 0.0
+
+
+def test_an_unrelated_job_does_not_get_a_good_score_from_a_tidy_resume(client: TestClient) -> None:
+    headers = register_and_login(client, "s2@example.com")
+    resume_id = upload_resume(client, headers)
+    relevant = analyze(client, headers, resume_id, BACKEND_JD).json()
+    unrelated = analyze(client, headers, resume_id, UNRELATED_JD).json()
+
+    assert unrelated["overall_score"] < 40
+    assert relevant["overall_score"] - unrelated["overall_score"] > 15
+
+
+def test_rerun_moves_an_analysis_saved_with_the_earlier_formula_to_the_new_one(client: TestClient) -> None:
+    from app.models.analysis import Analysis
+    from tests.conftest import TestingSessionLocal
+
+    headers = register_and_login(client, "s3@example.com")
+    resume_id = upload_resume(client, headers)
+    created = analyze(client, headers, resume_id, BACKEND_JD).json()
+
+    with TestingSessionLocal() as db:
+        row = db.get(Analysis, created["id"])
+        legacy = dict(row.breakdown)
+        legacy.pop("scoring")
+        row.breakdown, row.overall_score = legacy, 12.3
+        db.commit()
+
+    before = client.get(f"/analyses/{created['id']}", headers=headers).json()
+    assert "scoring" not in before["breakdown"] and before["overall_score"] == 12.3
+
+    after = client.post(f"/analyses/{created['id']}/rerun", headers=headers).json()
+    assert after["breakdown"]["scoring"]["version"] == 2
+    assert after["overall_score"] == created["overall_score"]
+
+
 def test_deleting_resume_removes_its_analyses_and_chunks(client: TestClient) -> None:
     headers = register_and_login(client, "a5@example.com")
     resume_id = upload_resume(client, headers)

@@ -97,6 +97,49 @@ def render(**overrides: object) -> bytes:
     return build_report_pdf(analysis(**overrides), "resume.pdf", GENERATED)
 
 
+SCORING = {
+    "version": 2, "overall": 62.4, "potential_overall": 75.0, "notes": [],
+    "components": [
+        {"key": "keywords", "label": "Required keywords", "nominal_weight": 30, "weight_used": 33.8,
+         "value": 0.5, "points": 16.9, "detail": "4 of 8 required terms found in your resume.", "matched": [], "missing": []},
+        {"key": "skills", "label": "Skills", "nominal_weight": 25, "weight_used": 28.1,
+         "value": 0.6, "points": 16.9, "detail": "3 of 5 skills found.", "matched": [], "missing": []},
+        {"key": "experience", "label": "Experience relevance", "nominal_weight": 20, "weight_used": 22.5,
+         "value": 0.4, "points": 9.0, "detail": "0.2 year(s) against 1+ asked.", "matched": [], "missing": []},
+        {"key": "education", "label": "Education relevance", "nominal_weight": 10, "weight_used": 0.0,
+         "value": None, "points": 0.0, "detail": "The job description does not state a degree or field of study.", "matched": [], "missing": []},
+        {"key": "structure", "label": "Resume structure", "nominal_weight": 10, "weight_used": 10.0,
+         "value": 0.86, "points": 8.6, "detail": "Resume checklist score 86/100.", "matched": [], "missing": []},
+        {"key": "semantic", "label": "Semantic similarity", "nominal_weight": 5, "weight_used": 5.6,
+         "value": 0.9, "points": 5.0, "detail": "Embedding similarity.", "matched": [], "missing": []},
+    ],
+}
+
+
+def scored(**overrides: object) -> SimpleNamespace:
+    breakdown = copy.deepcopy(BREAKDOWN)
+    breakdown["scoring"] = copy.deepcopy(SCORING)
+    breakdown["notes"] = ["Not measurable for this posting: Education relevance."]
+    return analysis(breakdown=breakdown, **overrides)
+
+
+def test_the_six_component_breakdown_is_printed_with_weights_and_points() -> None:
+    text = flat(build_report_pdf(scored(), "resume.pdf", GENERATED))
+
+    for expected in (
+        "Required keywords", "Skills", "Experience relevance", "Education relevance",
+        "Resume structure", "Semantic similarity", "ATS-style match score",
+        "30 (counts as 33.8) 50% 16.9", "10 (not measured) n/a 0.0", "25 (counts as 28.1) 60% 16.9",
+        "Education relevance: The job description does not state a degree",
+        "Not measurable for this posting: Education relevance.",
+        "Score = keywords 30 + skills 25 + experience 20 + education 10 + structure 10 + semantic 5",
+        "ATS-style estimate, not the score of any real applicant tracking system",
+    ):
+        assert expected in text, f"{expected!r} missing"
+    assert "Skills (weight 60%)" not in text, "the old two-part bars must not appear"
+    assert "Overall score = 60% skill coverage" not in text
+
+
 def test_report_contains_the_stored_numbers_and_sections() -> None:
     text = flat(render())
 

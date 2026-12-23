@@ -8,9 +8,11 @@ semantic one.
 
 from collections import Counter
 
+from app.services.job_requirements import classify_lines, is_optional_at
 from app.services.skill_extractor import find_skill_mentions, get_nlp
 
 MAX_KEYWORDS = 20
+PLACE_ENTITIES = frozenset({"GPE", "LOC"})
 MIN_KEYWORDS_FOR_SCORE = 5
 MAX_CHARS = 20000
 
@@ -35,22 +37,29 @@ def _is_generic(lemma: str, text: str) -> bool:
     return not candidates.isdisjoint(GENERIC_WORDS)
 
 
-def extract_job_keywords(job_text: str, limit: int = MAX_KEYWORDS) -> list[str]:
+def extract_job_keywords(
+    job_text: str, limit: int = MAX_KEYWORDS, *, skip_optional: bool = False
+) -> list[str]:
     """Frequent non-skill nouns from the posting.
 
     Tokens inside a taxonomy skill match (for example "REST" in "REST APIs") are
-    skipped: those are already measured by the skill score.
+    skipped: those are already measured by the skill score. Place names are skipped
+    too, and with `skip_optional` so are words that only occur on "nice to have" lines.
     """
     text = job_text[:MAX_CHARS]
     doc = get_nlp()(text)
     skill_spans = [(m.start, m.end) for m in find_skill_mentions(text)]
+    lines = classify_lines(text) if skip_optional else []
+    line_starts = [line.start for line in lines]
     counts: Counter[str] = Counter()
     first_seen: dict[str, int] = {}
 
     for token in doc:
         if token.pos_ not in {"NOUN", "PROPN"} or token.is_stop or not token.is_alpha:
             continue
-        if len(token.text) < 3:
+        if len(token.text) < 3 or token.ent_type_ in PLACE_ENTITIES:
+            continue
+        if skip_optional and is_optional_at(lines, token.idx, line_starts):
             continue
         token_end = token.idx + len(token.text)
         if any(start <= token.idx and token_end <= end for start, end in skill_spans):
@@ -66,7 +75,8 @@ def extract_job_keywords(job_text: str, limit: int = MAX_KEYWORDS) -> list[str]:
 
 
 def keyword_coverage(job_text: str, resume_text: str) -> dict:
-    keywords = extract_job_keywords(job_text)
+    """Required (non-optional) non-skill keywords of the posting found in the resume."""
+    keywords = extract_job_keywords(job_text, skip_optional=True)
     resume_doc = get_nlp()(resume_text[:MAX_CHARS])
     resume_words = {t.lemma_.lower() for t in resume_doc if t.is_alpha} | {
         t.text.lower() for t in resume_doc if t.is_alpha
