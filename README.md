@@ -6,7 +6,7 @@ resume improvement suggestions.
 
 ## Status
 
-🚧 Phase 3 (resume processing: PDF upload, text extraction, NLP skill extraction) complete.
+🚧 Phase 4 (embeddings, pgvector, explainable resume–job matching) complete.
 
 ## Architecture
 
@@ -109,6 +109,28 @@ cd backend
 
 Passwords are hashed with `bcrypt`. Access tokens are signed JWTs (HS256, 24h
 expiry) using `PyJWT`.
+
+## Resume–Job Matching
+
+- `POST /analyses` — score a stored resume against a pasted job description
+- `GET /analyses`, `GET /analyses/{id}`, `DELETE /analyses/{id}`
+
+At upload, resume text is split into chunks and embedded locally with
+`all-MiniLM-L6-v2` (384-dim), then stored in a pgvector column with an HNSW
+cosine index. For each job-description chunk, the nearest resume chunk is found
+with a pgvector query.
+
+```
+overall = 100 * (0.6 * skill_coverage + 0.4 * semantic_similarity)
+```
+
+The weights and the cosine rescaling bounds (0.20–0.70) are hand-picked
+heuristics, not calibrated on labelled data. Every response includes the
+components, matched/missing skills, related skills and the passages behind the
+semantic score so the number can be audited.
+
+Known limitations: skills outside `skills_taxonomy.py` are not detected, and a
+short job description yields only one chunk, so its semantic score is coarse.
 
 ## Resume Upload & Parsing
 

@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.models.resume import Resume
+from app.models.resume_chunk import ResumeChunk
 
 
 def save_resume_file(user_id: uuid.UUID, file_bytes: bytes) -> str:
@@ -25,6 +26,7 @@ def create_resume(
     file_size_bytes: int,
     extracted_text: str,
     parsed_data: dict,
+    chunks: list[tuple[str, list[float]]],
 ) -> Resume:
     resume = Resume(
         user_id=user_id,
@@ -33,6 +35,10 @@ def create_resume(
         file_size_bytes=file_size_bytes,
         extracted_text=extracted_text,
         parsed_data=parsed_data,
+        chunks=[
+            ResumeChunk(chunk_index=index, text=text, embedding=embedding)
+            for index, (text, embedding) in enumerate(chunks)
+        ],
     )
     db.add(resume)
     db.commit()

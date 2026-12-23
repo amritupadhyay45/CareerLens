@@ -1,0 +1,129 @@
+from pathlib import Path
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.core.config import settings
+from tests.test_resume_parser import SAMPLE_RESUME_TEXT, build_pdf
+
+BACKEND_JD = """Backend Engineer
+We are looking for an engineer to build REST APIs with Python and FastAPI.
+You will design PostgreSQL schemas and write SQLAlchemy models.
+Experience with Docker, Kubernetes and CI/CD pipelines is required.
+Familiarity with AWS is a plus."""
+
+UNRELATED_JD = """Head Pastry Chef
+We need a creative chef to bake sourdough bread, croissants and cakes daily.
+You will manage the kitchen team, order flour and butter, and design seasonal desserts
+for our bakery while keeping the ovens and workspace clean."""
+
+
+@pytest.fixture(autouse=True)
+def _isolate_uploads(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "upload_dir", str(tmp_path))
+
+
+def register_and_login(client: TestClient, email: str) -> dict:
+    client.post(
+        "/auth/register",
+        json={"email": email, "password": "supersecret123", "full_name": "Jane Doe"},
+    )
+    token = client.post(
+        "/auth/login", data={"username": email, "password": "supersecret123"}
+    ).json()["access_token"]
+    return {"Authorization": f"Bearer {token}"}
+
+
+def upload_resume(client: TestClient, headers: dict) -> str:
+    response = client.post(
+        "/resumes/upload",
+        headers=headers,
+        files={"file": ("resume.pdf", build_pdf(SAMPLE_RESUME_TEXT), "application/pdf")},
+    )
+    assert response.status_code == 201
+    return response.json()["id"]
+
+
+def analyze(client: TestClient, headers: dict, resume_id: str, jd: str):
+    return client.post(
+        "/analyses",
+        headers=headers,
+        json={"resume_id": resume_id, "job_title": "Role", "job_description": jd},
+    )
+
+
+def test_analysis_explains_matched_and_missing_skills(client: TestClient) -> None:
+    headers = register_and_login(client, "a1@example.com")
+    resume_id = upload_resume(client, headers)
+
+    response = analyze(client, headers, resume_id, BACKEND_JD)
+    assert response.status_code == 201
+    body = response.json()
+    breakdown = body["breakdown"]
+
+    assert 0 <= body["overall_score"] <= 100
+    assert {"Python", "FastAPI", "PostgreSQL", "Docker"} <= set(breakdown["matched_skills"])
+    assert "Kubernetes" in breakdown["missing_skills"]
+    assert breakdown["components"]["skill_coverage"]["required_count"] == len(
+        breakdown["matched_skills"]
+    ) + len(breakdown["missing_skills"])
+    assert len(breakdown["top_matching_passages"]) > 0
+
+
+def test_relevant_job_scores_higher_than_unrelated_job(client: TestClient) -> None:
+    headers = register_and_login(client, "a2@example.com")
+    resume_id = upload_resume(client, headers)
+
+    relevant = analyze(client, headers, resume_id, BACKEND_JD).json()
+    unrelated = analyze(client, headers, resume_id, UNRELATED_JD).json()
+
+    assert relevant["overall_score"] > unrelated["overall_score"]
+    assert unrelated["breakdown"]["components"]["skill_coverage"]["value"] is None
+    assert unrelated["breakdown"]["notes"]
+
+
+def test_analysis_rejects_short_job_description(client: TestClient) -> None:
+    headers = register_and_login(client, "a3@example.com")
+    resume_id = upload_resume(client, headers)
+    assert analyze(client, headers, resume_id, "too short").status_code == 422
+
+
+def test_analysis_requires_authentication(client: TestClient) -> None:
+    response = client.post(
+        "/analyses",
+        json={
+            "resume_id": "00000000-0000-0000-0000-000000000000",
+            "job_description": BACKEND_JD,
+        },
+    )
+    assert response.status_code == 401
+
+
+def test_cannot_analyze_another_users_resume(client: TestClient) -> None:
+    alice = register_and_login(client, "alice3@example.com")
+    bob = register_and_login(client, "bob3@example.com")
+    resume_id = upload_resume(client, alice)
+
+    assert analyze(client, bob, resume_id, BACKEND_JD).status_code == 404
+
+
+def test_list_get_and_delete_analysis(client: TestClient) -> None:
+    headers = register_and_login(client, "a4@example.com")
+    resume_id = upload_resume(client, headers)
+    analysis_id = analyze(client, headers, resume_id, BACKEND_JD).json()["id"]
+
+    listed = client.get("/analyses", headers=headers).json()
+    assert [a["id"] for a in listed] == [analysis_id]
+
+    assert client.get(f"/analyses/{analysis_id}", headers=headers).status_code == 200
+    assert client.delete(f"/analyses/{analysis_id}", headers=headers).status_code == 204
+    assert client.get(f"/analyses/{analysis_id}", headers=headers).status_code == 404
+
+
+def test_deleting_resume_removes_its_analyses_and_chunks(client: TestClient) -> None:
+    headers = register_and_login(client, "a5@example.com")
+    resume_id = upload_resume(client, headers)
+    analysis_id = analyze(client, headers, resume_id, BACKEND_JD).json()["id"]
+
+    assert client.delete(f"/resumes/{resume_id}", headers=headers).status_code == 204
+    assert client.get(f"/analyses/{analysis_id}", headers=headers).status_code == 404

@@ -30,3 +30,8 @@ class Resume(Base):
     )
 
     owner: Mapped["User"] = relationship(back_populates="resumes")  # noqa: F821
+    chunks: Mapped[list["ResumeChunk"]] = relationship(  # noqa: F821
+        back_populates="resume",
+        cascade="all, delete-orphan",
+        order_by="ResumeChunk.chunk_index",
+    )

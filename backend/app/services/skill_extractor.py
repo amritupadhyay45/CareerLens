@@ -77,7 +77,7 @@ def _extract_candidate_name(text: str, nlp: Language) -> str | None:
     return person_entities[0] if person_entities else None
 
 
-def parse_resume_text(text: str) -> dict:
+def extract_skills(text: str) -> list[str]:
     nlp, matcher, case_sensitive_matcher = _get_skill_matcher()
     doc = nlp(text)
 
@@ -91,7 +91,12 @@ def parse_resume_text(text: str) -> dict:
     skill_order = list(SKILLS) + [
         name for name in CASE_SENSITIVE_SKILLS if name not in SKILLS
     ]
-    ordered_skills = [name for name in skill_order if name in matched_skills]
+    return [name for name in skill_order if name in matched_skills]
+
+
+def parse_resume_text(text: str) -> dict:
+    nlp, _matcher, _case_sensitive_matcher = _get_skill_matcher()
+    ordered_skills = extract_skills(text)
 
     return {
         "candidate_name": _extract_candidate_name(text, nlp),

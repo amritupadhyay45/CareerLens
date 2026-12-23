@@ -1,6 +1,7 @@
 import uuid
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
@@ -9,12 +10,21 @@ from app.db.session import get_db
 from app.models.user import User
 from app.schemas.resume import ResumeRead, ResumeSummary
 from app.services import resume_service
+from app.services.embedding_service import chunk_text, embed_texts
 from app.services.pdf_parser import PdfExtractionError, extract_text_from_pdf
 from app.services.skill_extractor import parse_resume_text
 
 router = APIRouter(prefix="/resumes", tags=["resumes"])
 
 PDF_MAGIC_BYTES = b"%PDF-"
+
+
+def _process_resume(file_bytes: bytes) -> tuple[str, dict, list[tuple[str, list[float]]]]:
+    text = extract_text_from_pdf(file_bytes)
+    parsed_data = parse_resume_text(text)
+    chunk_texts = chunk_text(text)
+    chunks = list(zip(chunk_texts, embed_texts(chunk_texts), strict=True))
+    return text, parsed_data, chunks
 
 
 @router.post(
@@ -46,13 +56,14 @@ async def upload_resume(
         )
 
     try:
-        extracted_text = extract_text_from_pdf(file_bytes)
+        extracted_text, parsed_data, chunks = await run_in_threadpool(
+            _process_resume, file_bytes
+        )
     except PdfExtractionError as exc:
         raise HTTPException(
             status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
         ) from exc
 
-    parsed_data = parse_resume_text(extracted_text)
     stored_path = resume_service.save_resume_file(current_user.id, file_bytes)
 
     resume = resume_service.create_resume(
@@ -63,6 +74,7 @@ async def upload_resume(
         file_size_bytes=len(file_bytes),
         extracted_text=extracted_text,
         parsed_data=parsed_data,
+        chunks=chunks,
     )
     return ResumeRead.model_validate(resume)
 
