@@ -167,6 +167,37 @@ it and never change `overall_score`):
 
 Roadmap and the list of ideas deliberately not built: `docs/ROADMAP.md`.
 
+## Resume optimizer
+
+`GET | POST | PUT | DELETE /analyses/{id}/optimized` and `POST .../optimized/pdf`.
+Gemini rewrites the resume for one job; the server then verifies the draft before
+anything is shown or stored. Nothing the model returns is trusted.
+
+Hard checks (the item falls back to your own wording, or is removed):
+
+- every bullet must quote an original bullet that exists in the resume
+- numbers in a rewrite must already appear in the resume
+- skills from the skill list must already be on the resume
+- "N years" claims must already be stated in the resume
+- titles, employers, schools and certifications must appear verbatim, and a date
+  field must contain a real year or "Present"
+
+Soft checks (kept, but flagged in the editor as "new wording"): nouns and
+adjectives not found anywhere in the resume, and leadership verbs ("led",
+"managed", "owned"...) that the original bullet did not use.
+
+The editor shows each bullet's original, lets you restore it, and previews the
+exact PDF that will be downloaded. Three single-column, text-based templates
+(classic, modern, professional) are rendered server-side with `fpdf2`.
+
+Limits worth knowing:
+
+- The checks cannot detect every exaggeration (for example swapping one mild verb
+  for a stronger one that is not on the flag list). Read every line before sending.
+- Model output varies between runs; regenerate or edit by hand.
+- PDF core fonts cover Latin-1 only: other scripts are replaced with `?`.
+- Generation is limited to 10 per user per hour (`optimize_max_per_hour`).
+
 ## Resume quality check
 
 `GET /resumes/{id}/quality` scores a resume out of 100 against a published

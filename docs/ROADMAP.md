@@ -19,7 +19,7 @@ next one starts. A box is ticked only after that verification.
 - [x] **C. Deeper AI feedback**
   - Overall assessment, strengths with evidence quoted from the resume
   - Chat assistant grounded in the analysis
-- [ ] **D. Resume optimizer**
+- [x] **D. Resume optimizer**
   - Tailored summary / skills / bullet rewrites that reuse only facts already
     in the resume, shown as before and after
   - Templates, editing, live preview, PDF download

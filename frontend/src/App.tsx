@@ -5,6 +5,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import Spinner from './components/Spinner'
 import LoginPage from './pages/LoginPage'
 import NewAnalysisPage from './pages/NewAnalysisPage'
+import OptimizePage from './pages/OptimizePage'
 import RegisterPage from './pages/RegisterPage'
 import ResumeReportPage from './pages/ResumeReportPage'
 import ResumesPage from './pages/ResumesPage'
@@ -34,6 +35,7 @@ export default function App() {
             <Route path="resumes/:id/report" element={<ResumeReportPage />} />
             <Route path="analyses/new" element={<NewAnalysisPage />} />
             <Route path="analyses/:id" element={<AnalysisDetailPage />} />
+            <Route path="analyses/:id/optimize" element={<OptimizePage />} />
           </Route>
         </Route>
         <Route path="*" element={<NotFound />} />

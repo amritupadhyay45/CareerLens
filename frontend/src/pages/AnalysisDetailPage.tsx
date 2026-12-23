@@ -149,7 +149,13 @@ export default function AnalysisDetailPage() {
           </h1>
           <p className="text-sm text-slate-500">{formatDate(analysis.created_at)}</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link
+            to={`/analyses/${analysis.id}/optimize`}
+            className="rounded-md bg-indigo-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
+          >
+            Optimize my resume
+          </Link>
           <button
             type="button"
             onClick={handleRerun}

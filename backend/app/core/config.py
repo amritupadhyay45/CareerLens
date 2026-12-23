@@ -26,5 +26,8 @@ class Settings(BaseSettings):
     chat_history_messages: int = 10
     chat_max_messages_per_hour: int = 30
 
+    llm_optimize_max_output_tokens: int = 4096
+    optimize_max_per_hour: int = 10
+
 
 settings = Settings()

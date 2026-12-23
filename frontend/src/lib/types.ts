@@ -286,3 +286,64 @@ export interface ChatMessage {
   content: string
   created_at: string
 }
+
+export type TemplateName = 'classic' | 'modern' | 'professional'
+
+export interface BulletItem {
+  text: string
+  original: string | null
+  status: 'optimized' | 'kept_original' | 'edited'
+  new_terms: string[]
+}
+
+export interface ExperienceItem {
+  title: string
+  organization: string
+  dates: string
+  bullets: BulletItem[]
+}
+
+export interface ProjectItem {
+  name: string
+  technologies: string
+  bullets: BulletItem[]
+}
+
+export interface EducationItem {
+  degree: string
+  institution: string
+  dates: string
+  details: string
+}
+
+export interface OptimizedContent {
+  header: {
+    name: string | null
+    email: string | null
+    phone: string | null
+    links: string[]
+  }
+  summary: string
+  summary_new_terms: string[]
+  skills: string[]
+  experience: ExperienceItem[]
+  projects: ProjectItem[]
+  education: EducationItem[]
+  certifications: string[]
+}
+
+export interface OptimizeReport {
+  notes: string[]
+  dropped: number
+  reverted: number
+  flagged: number
+}
+
+export interface OptimizedResume {
+  template: TemplateName
+  content: OptimizedContent
+  report: OptimizeReport
+  edited: boolean
+  created_at: string
+  updated_at: string
+}
