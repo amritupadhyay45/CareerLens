@@ -42,7 +42,8 @@ next one starts. A box is ticked only after that verification.
   Dependabot). Images were built and the browser suite passed against the containers.
   The workflows pass `actionlint` but have not run on GitHub yet (the repo is not pushed).
 - [ ] **I. Deployment** (Vercel, Render). Skipped for now by the owner's choice.
-- [ ] **J. Portfolio** (README screenshots, architecture diagram, demo)
+- [x] **J. Portfolio** (README, screenshots and demo GIF, architecture and ER diagrams,
+  interview prep, resume text). The demo GIF is a slideshow of screenshots, not a recording.
 
 ## Deliberately not built
 
