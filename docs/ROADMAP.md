@@ -23,7 +23,7 @@ next one starts. A box is ticked only after that verification.
   - Tailored summary / skills / bullet rewrites that reuse only facts already
     in the resume, shown as before and after
   - Templates, editing, live preview, PDF download
-- [ ] **E. Application tracker**
+- [x] **E. Application tracker**
   - Company, status pipeline (saved, applied, interview, offer, rejected),
     notes, linked analysis, dashboard stats
 - [ ] **F. Reports**

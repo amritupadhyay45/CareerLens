@@ -188,6 +188,7 @@ export interface Dashboard {
   resume_performance: ResumePerformance[]
   analyses: AnalysisRow[]
   recent_activity: ActivityItem[]
+  applications: ApplicationPipeline
 }
 
 export type SkillStatus = 'matched' | 'missing' | 'unrequired'
@@ -346,4 +347,37 @@ export interface OptimizedResume {
   edited: boolean
   created_at: string
   updated_at: string
+}
+
+export type ApplicationStatus = 'saved' | 'applied' | 'interview' | 'offer' | 'rejected'
+
+export interface Application {
+  id: string
+  company: string
+  role_title: string
+  status: ApplicationStatus
+  job_url: string | null
+  notes: string
+  applied_on: string | null
+  analysis_id: string | null
+  analysis_title: string | null
+  analysis_score: number | null
+  status_changed_at: string
+  created_at: string
+  updated_at: string
+}
+
+export interface ApplicationInput {
+  company: string
+  role_title: string
+  status: ApplicationStatus
+  job_url: string | null
+  notes: string
+  applied_on: string | null
+  analysis_id: string | null
+}
+
+export interface ApplicationPipeline {
+  total: number
+  by_status: Record<ApplicationStatus, number>
 }

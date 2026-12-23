@@ -74,6 +74,11 @@ class ActivityItem(BaseModel):
     at: datetime
 
 
+class ApplicationPipeline(BaseModel):
+    total: int
+    by_status: dict[str, int]
+
+
 class DashboardRead(BaseModel):
     stats: DashboardStats
     latest: LatestAnalysis | None
@@ -83,3 +88,4 @@ class DashboardRead(BaseModel):
     resume_performance: list[ResumePerformance]
     analyses: list[AnalysisRow]
     recent_activity: list[ActivityItem]
+    applications: ApplicationPipeline

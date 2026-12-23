@@ -3,6 +3,7 @@ import { Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
 import ProtectedRoute from './components/ProtectedRoute'
 import Spinner from './components/Spinner'
+import ApplicationsPage from './pages/ApplicationsPage'
 import LoginPage from './pages/LoginPage'
 import NewAnalysisPage from './pages/NewAnalysisPage'
 import OptimizePage from './pages/OptimizePage'
@@ -31,6 +32,7 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<Layout />}>
             <Route index element={<DashboardPage />} />
+            <Route path="applications" element={<ApplicationsPage />} />
             <Route path="resumes" element={<ResumesPage />} />
             <Route path="resumes/:id/report" element={<ResumeReportPage />} />
             <Route path="analyses/new" element={<NewAnalysisPage />} />

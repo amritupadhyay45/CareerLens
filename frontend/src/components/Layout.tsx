@@ -11,6 +11,12 @@ const NAV_ITEMS = [
     icon: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
   },
   {
+    to: '/applications',
+    label: 'Applications',
+    end: false,
+    icon: 'M4 7h16v12H4zM9 7V5h6v2M4 12h16',
+  },
+  {
     to: '/analyses/new',
     label: 'New analysis',
     end: false,

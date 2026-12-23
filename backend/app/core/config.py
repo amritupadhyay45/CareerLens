@@ -29,5 +29,7 @@ class Settings(BaseSettings):
     llm_optimize_max_output_tokens: int = 4096
     optimize_max_per_hour: int = 10
 
+    max_applications_per_user: int = 500
+
 
 settings = Settings()

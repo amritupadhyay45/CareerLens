@@ -4,6 +4,7 @@ import Alert from '../components/Alert'
 import SkillChips from '../components/SkillChips'
 import Spinner from '../components/Spinner'
 import ActivityFeed from '../components/dashboard/ActivityFeed'
+import ApplicationPipelineStrip from '../components/dashboard/ApplicationPipelineStrip'
 import AnalysesTable from '../components/dashboard/AnalysesTable'
 import Card from '../components/dashboard/Card'
 import LatestAnalysisCard from '../components/dashboard/LatestAnalysisCard'
@@ -95,6 +96,8 @@ export default function DashboardPage() {
           hint={`${stats.recommendations_count} with AI recommendations`}
         />
       </div>
+
+      {data.applications.total > 0 && <ApplicationPipelineStrip pipeline={data.applications} />}
 
       {!latest ? (
         <EmptyState />

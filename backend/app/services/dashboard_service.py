@@ -13,7 +13,9 @@ from sqlalchemy.orm import Session
 
 from app.models.analysis import Analysis
 from app.models.resume import Resume
+from app.services import application_service
 from app.schemas.dashboard import (
+    ApplicationPipeline,
     ActivityItem,
     AnalysisRow,
     DashboardRead,
@@ -175,6 +177,8 @@ def build_dashboard(db: Session, user_id: uuid.UUID) -> DashboardRead:
     ]
     activity.sort(key=lambda item: item.at, reverse=True)
 
+    pipeline = application_service.counts_by_status(db, user_id)
+
     return DashboardRead(
         stats=stats,
         latest=latest,
@@ -184,4 +188,5 @@ def build_dashboard(db: Session, user_id: uuid.UUID) -> DashboardRead:
         resume_performance=performance,
         analyses=rows,
         recent_activity=activity[:ACTIVITY_ITEMS],
+        applications=ApplicationPipeline(total=sum(pipeline.values()), by_status=pipeline),
     )

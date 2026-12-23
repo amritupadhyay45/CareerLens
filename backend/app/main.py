@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.analyses import router as analyses_router
+from app.api.applications import router as applications_router
 from app.api.auth import router as auth_router
 from app.api.dashboard import router as dashboard_router
 from app.api.health import router as health_router
@@ -25,6 +26,7 @@ app.include_router(resumes_router)
 app.include_router(analyses_router)
 app.include_router(dashboard_router)
 app.include_router(optimizer_router)
+app.include_router(applications_router)
 
 
 @app.get("/", tags=["health"])

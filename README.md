@@ -167,6 +167,25 @@ it and never change `overall_score`):
 
 Roadmap and the list of ideas deliberately not built: `docs/ROADMAP.md`.
 
+## Application tracker
+
+`GET | POST /applications`, `GET | PATCH | DELETE /applications/{id}`
+(`GET /applications?status=applied` filters). A board with Saved, Applied,
+Interview, Offer and Rejected columns; each card holds company, role, job link,
+notes, applied date and an optional link to one of your analyses (its match score
+is shown on the card). "Track application" on an analysis opens the form prefilled.
+
+- Moving a card to **Applied** stamps today's date if none is set; an existing date
+  is never overwritten. `status_changed_at` only moves when the status really changes.
+- Job links must be absolute `http(s)` URLs. The browser's URL field accepts
+  `javascript:` links, so the server rejects them; links also open with
+  `rel="noopener noreferrer"`.
+- You can only link your own analyses. Deleting an analysis keeps the application
+  and unlinks it.
+- Each user is capped at 500 applications (`max_applications_per_user`).
+- The dashboard shows counts per status only. No response or success rates are
+  computed, because a few applications are not a meaningful sample.
+
 ## Resume optimizer
 
 `GET | POST | PUT | DELETE /analyses/{id}/optimized` and `POST .../optimized/pdf`.
