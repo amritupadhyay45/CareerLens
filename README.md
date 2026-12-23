@@ -1,339 +1,195 @@
-# CareerLens – AI-Powered Resume Intelligence Platform
+# CareerLens
 
-CareerLens lets users upload a resume, paste a job description, and get an
-explainable compatibility score, a list of missing skills, and AI-generated
-resume improvement suggestions.
+**An AI resume-intelligence platform for job seekers.** Upload a resume, paste a job description, and get an explainable match score, the skills you are missing, a resume quality check, AI feedback, and a tailored resume you can download as a PDF.
 
-## Status
+[![CI](https://github.com/amritupadhyay45/CareerLens/actions/workflows/ci.yml/badge.svg)](https://github.com/amritupadhyay45/CareerLens/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/amritupadhyay45/CareerLens/actions/workflows/codeql.yml/badge.svg)](https://github.com/amritupadhyay45/CareerLens/actions/workflows/codeql.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.11](https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white)
+![React 19](https://img.shields.io/badge/react-19-61DAFB?logo=react&logoColor=black)
+![FastAPI](https://img.shields.io/badge/fastapi-009688?logo=fastapi&logoColor=white)
+![PostgreSQL + pgvector](https://img.shields.io/badge/postgresql-pgvector-4169E1?logo=postgresql&logoColor=white)
 
-🚧 Phase 6 (React frontend and analytics dashboard) complete.
+![CareerLens demo: dashboard, analysis, quality check, tracker, optimizer, dark mode](docs/screenshots/demo.gif)
 
-## Frontend
+_The demo above is a slideshow of the screenshots below, not a screen recording. Every screen uses a fictional "Jane Doe" resume and job posting._
 
-Pages: register, login, dashboard (stats, score chart, history), resume
-upload/list/delete, new analysis, and analysis detail (score gauge, weighted
-breakdown, matched/missing skills, supporting passages, AI recommendations).
+> **About the score.** The headline number is an **ATS-style match score**: a heuristic made of six explainable parts. It is **not** the score of any real applicant tracking system (those are not public), and its weights are hand-chosen, not fitted to hiring data. See [docs/SCORING.md](docs/SCORING.md).
 
-### Dashboard
+## What it does
 
-`GET /dashboard` returns one aggregate built only from the user's saved
-analyses: stats, the latest analysis with skills/semantic gauges, a score trend,
-most-required and most-missing skills, per-resume average scores, a filterable
-analyses table (search, resume, score range, sort) and recent activity.
+- **Match analysis.** Compares a resume with a job posting using six components: required keywords (30 points), skills (25), experience relevance (20), education relevance (10), resume structure (10) and semantic similarity (5). Each component shows its weight, result, points and a plain-language reason.
+- **Skills and keywords.** Matched, missing and related skills, category coverage, keyword coverage and the job description with matched and missing skills highlighted.
+- **Resume quality check.** A 100-point checklist of common best practices (contact details, sections, bullets, numbers, dates, gaps, length) and a career timeline.
+- **AI feedback (Gemini, optional).** Overall assessment, strengths backed by quotes from the resume (the server checks each quote and drops the ones it cannot find), skill-gap advice, and a chat about one analysis.
+- **Resume optimizer.** Rewrites a resume for one job, then verifies the draft against the original: numbers, skills, years, titles and employers must already be in the resume. Three PDF templates, an editor and a live preview.
+- **Application tracker.** A board with Saved, Applied, Interview, Offer and Rejected columns, linked to your analyses.
+- **PDF report** of any analysis, a **dashboard** built only from your saved data, and **light and dark themes**.
+- **Account deletion** that removes the account, its data and stored PDFs.
 
-The "potential gain" figure re-applies the scoring formula with skill coverage
-set to 100% and the semantic score unchanged. It is a calculation, not a
-prediction of what a recruiter or ATS would do.
+Everything except the AI features works without a Gemini key. Details of each feature are in [docs/FEATURES.md](docs/FEATURES.md).
 
-The JWT is kept in `localStorage` and sent as a Bearer token. This is simple
-but readable by any script on the page, so an XSS bug would expose it; httpOnly
-cookies are the stricter alternative.
+## Screenshots
 
-## Architecture
+| Dashboard | Analysis and score breakdown |
+| --- | --- |
+| ![Dashboard](docs/screenshots/dashboard-light.png) | ![Analysis](docs/screenshots/analysis-light.png) |
+| **Application tracker** | **Resume quality check** |
+| ![Applications](docs/screenshots/applications-light.png) | ![Resume quality](docs/screenshots/resume-quality-light.png) |
+| **Resume optimizer with PDF preview** | **Dark mode** |
+| ![Optimizer](docs/screenshots/optimizer-light.png) | ![Dashboard in dark mode](docs/screenshots/dashboard-dark.png) |
 
-```
-Frontend (React + TS + Vite) → FastAPI → Services layer → PostgreSQL + pgvector
-```
+<details>
+<summary>More: full analysis page (AI feedback and chat) and dark variants</summary>
 
-AI pipeline (upcoming phases):
+- [Full analysis page, light](docs/screenshots/analysis-full-light.png) and [dark](docs/screenshots/analysis-full-dark.png)
+- [Analysis, dark](docs/screenshots/analysis-dark.png), [applications, dark](docs/screenshots/applications-dark.png), [resume quality, dark](docs/screenshots/resume-quality-dark.png), [optimizer, dark](docs/screenshots/optimizer-dark.png), [resumes list](docs/screenshots/resumes-light.png)
 
-```
-PDF Upload → Text Extraction → NLP Processing → Skill Extraction →
-Embeddings → Semantic Matching → Scoring → LLM Recommendations
-```
+Regenerate them with `cd e2e && npm run screenshots` (needs the dev servers running; see [Contributing](docs/CONTRIBUTING.md)).
+</details>
 
-## Tech Stack
+## Quick start with Docker
 
-- **Frontend**: React, TypeScript, Vite, Tailwind CSS, Recharts
-- **Backend**: Python, FastAPI, Pydantic, SQLAlchemy, JWT auth
-- **Database**: PostgreSQL + pgvector
-- **AI/ML**: spaCy, Sentence Transformers, Hugging Face, scikit-learn, LLM API
-- **Infra**: Docker, GitHub Actions, Vercel (frontend), Render (backend)
-
-## Project Structure
-
-```
-careerlens/
-├── frontend/          # React + TypeScript + Vite app
-├── backend/           # FastAPI application
-├── infra/             # Database init scripts
-└── docker-compose.yml # Local PostgreSQL + pgvector
-```
-
-## Local Development
-
-### Prerequisites
-
-- Node.js 20+
-- Python 3.11
-- Docker Desktop
-
-### 1. Start the database
+Requires Docker Desktop. The first build downloads PyTorch (CPU), spaCy and the embedding model into the backend image, so it takes several minutes.
 
 ```bash
-docker compose up -d
+git clone https://github.com/amritupadhyay45/CareerLens.git
+cd CareerLens
+docker compose --profile app up -d --build
 ```
 
-### 2. Start the backend
+Open <http://localhost:3000> and register. The API is on <http://localhost:8000> (interactive docs at `/docs`).
+
+To enable the AI features, pass a [Gemini API key](https://aistudio.google.com/apikey):
 
 ```bash
+GEMINI_API_KEY=your-key docker compose --profile app up -d
+```
+
+Stop the app and keep the database: `docker compose --profile app rm -sf backend frontend`. Ports, CORS origins and rate limits are configurable (see [`.env.example`](.env.example)). The compose stack is meant for your own machine; read [docs/SECURITY.md](docs/SECURITY.md) before exposing it.
+
+## Development setup
+
+Prerequisites: Python 3.11, Node 22, Docker Desktop.
+
+```bash
+docker compose up -d db                        # PostgreSQL 16 + pgvector only
+
 cd backend
 python3.11 -m venv venv
 ./venv/bin/pip install -r requirements-dev.txt
 ./venv/bin/python -m spacy download en_core_web_sm
-cp .env.example .env   # adjust if needed
-./venv/bin/uvicorn app.main:app --reload --port 8000
-```
-
-API available at http://localhost:8000, interactive docs at
-http://localhost:8000/docs.
-
-Apply database migrations (first run, and after pulling new model changes):
-
-```bash
+cp .env.example .env                           # set SECRET_KEY; GEMINI_API_KEY is optional
 ./venv/bin/alembic upgrade head
+./venv/bin/uvicorn app.main:app --port 8000
+
+cd ../frontend                                 # in a second terminal
+npm ci && cp .env.example .env
+npm run dev                                    # http://localhost:5173
 ```
 
-### 3. Start the frontend
+`make help` lists shortcuts (`make check`, `make e2e`, `make app-up`, and more). Contribution workflow: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
 
-```bash
-cd frontend
-npm install
-cp .env.example .env   # adjust if needed
-npm run dev
+## Architecture
+
+```mermaid
+flowchart LR
+    user([Browser]) --> spa["React SPA (Vite, Tailwind, Recharts)"]
+    spa -- "JSON, Bearer JWT" --> api["FastAPI"]
+    api --> pg[("PostgreSQL 16 + pgvector")]
+    api --> emb["Local embeddings (all-MiniLM-L6-v2)"]
+    api -.-> gemini["Gemini API (optional)"]
 ```
 
-App available at http://localhost:5173.
+Scores are computed by deterministic code; the LLM only writes prose and its output is validated. The upload-to-analysis sequence, the full data model (8 tables) and the request pipeline are in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-### 4. Verify the integration
+## Tech stack
 
-- `GET http://localhost:8000/` → API name/status/docs pointer
-- `GET http://localhost:8000/health` → `{"status": "ok"}`
-- `GET http://localhost:8000/health/db` → `{"status": "ok", "database": "connected"}`
-- Opening http://localhost:5173 shows a green "Backend status: online" indicator.
+| Layer | Technology | Why |
+| --- | --- | --- |
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS v4, Recharts | Typed UI, fast builds, utility CSS with a dark-mode palette, charts without a heavy dependency |
+| API | FastAPI, Pydantic, SQLAlchemy, Alembic | Request validation from type hints, generated OpenAPI docs, versioned migrations |
+| Database | PostgreSQL 16 + pgvector | One database for relational data and vector search (HNSW cosine index) |
+| NLP | pypdf, spaCy, Sentence-Transformers | Text extraction, skill matching, and embeddings that run locally, so resume text is not sent to a third party for matching |
+| LLM | Gemini (optional) | Feedback, chat and rewrites; never used to compute the score |
+| Auth | bcrypt, PyJWT | Maintained libraries (replaced passlib and python-jose) |
+| Testing | pytest, Vitest, Playwright, axe-core | Unit, API, browser and accessibility checks |
+| Delivery | Docker, nginx, GitHub Actions, CodeQL, Dependabot | Reproducible images and automated checks |
+
+## Configuration
+
+Backend settings come from environment variables (or `backend/.env`). The main ones:
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `DATABASE_URL` | none (required) | SQLAlchemy URL, `postgresql+psycopg://...` |
+| `SECRET_KEY` | none (required) | JWT signing key. In production it must be 32+ characters, high-entropy, not a placeholder |
+| `ENVIRONMENT` | `development` | `production` enables strict checks, HSTS and hides `/docs` |
+| `CORS_ORIGINS` | `["http://localhost:5173"]` | JSON list; https only in production |
+| `GEMINI_API_KEY` | empty | Enables AI feedback, chat and the optimizer |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Model name |
+| `TRUST_PROXY_HEADERS` | `false` | Trust `X-Forwarded-For` (only behind one trusted proxy) |
+
+Rate limits and size limits are also settings; the full list is in `backend/app/core/config.py` and `backend/.env.example`. The frontend needs `VITE_API_URL`.
+
+## API overview
+
+32 endpoints across seven routers (interactive docs at `/docs` in development):
+
+| Area | Endpoints |
+| --- | --- |
+| Auth | `POST /auth/register`, `POST /auth/login`, `GET /auth/me`, `DELETE /auth/me` |
+| Resumes | `POST /resumes/upload`, `GET /resumes`, `GET /resumes/{id}`, `GET /resumes/{id}/quality`, `DELETE /resumes/{id}` |
+| Analyses | `POST /analyses`, `GET /analyses`, `GET /analyses/{id}`, `POST /analyses/{id}/rerun`, `GET /analyses/{id}/report.pdf`, `DELETE /analyses/{id}` |
+| AI | `POST /analyses/{id}/recommendations`, `GET`, `POST`, `DELETE /analyses/{id}/chat` |
+| Optimizer | `GET`, `POST`, `PUT`, `DELETE /analyses/{id}/optimized`, `POST /analyses/{id}/optimized/pdf` |
+| Applications | `GET`, `POST /applications`; `GET`, `PATCH`, `DELETE /applications/{id}` |
+| Other | `GET /dashboard`, `GET /health`, `GET /health/db` |
 
 ## Testing
 
-| Layer | Command | What it covers |
+| Layer | Command | Count |
 | --- | --- | --- |
-| Backend unit and API | `cd backend && ./venv/bin/pytest -q` | Scoring engine, parsing, PDF generation, auth, rate limits, every endpoint, per-user isolation (real PostgreSQL, real embedding model; Gemini is faked) |
-| Frontend unit | `cd frontend && npm test` | API client and token handling, auth provider, route guard, text-safety components, formatting helpers |
-| End to end | `cd e2e && npx playwright test` | Real browser against a real stack: sign-up, upload, analysis, PDF report, application tracker, hostile-input handling, and axe-core WCAG 2.1 A/AA checks on every page in both themes |
-| Dependencies | `cd backend && ./venv/bin/pip-audit -r requirements.txt` and `cd frontend && npm audit` | Known vulnerabilities in installed packages |
+| Backend (real PostgreSQL and embedding model; Gemini is faked) | `make test-backend` | 363 tests |
+| Frontend unit | `make test-frontend` | 65 tests |
+| End to end in a real browser, plus axe-core WCAG 2.1 A/AA checks in light and dark themes | `make e2e` | 30 tests |
+| Lint | `make lint` | ruff, ESLint |
+| Dependencies | `make audit` | pip-audit, npm audit |
 
-Backend tests run against a dedicated `careerlens_test` database (created by
-`infra/init.sql` the first time the Postgres container initializes). The e2e suite
-starts its own backend (port 8100) and frontend (port 5174) against a `careerlens_e2e`
-database, with no Gemini key, so it never touches development data or AI quota. Create
-it once with:
+The e2e suite also passes against the Docker images. CI runs the same checks plus a Docker build and smoke test. The workflows were checked with `actionlint` but have not yet run on GitHub, so the CI badges stay grey until the first push.
 
-```bash
-docker exec careerlens-db psql -U careerlens -d postgres -c "CREATE DATABASE careerlens_e2e OWNER careerlens;"
-docker exec careerlens-db psql -U careerlens -d careerlens_e2e -c "CREATE EXTENSION IF NOT EXISTS vector;"
-cd e2e && npm install && npx playwright install chromium
+## Security
+
+Passwords are hashed with bcrypt; JWTs require `exp` and `sub`; login, registration, upload and AI calls are rate limited; uploads are size, type and page limited; responses carry security headers; every query is scoped to the signed-in user; production refuses to start with weak settings. The Docker frontend sends a Content-Security-Policy. The threat model and the known limits (tokens in `localStorage`, per-process rate limiter, no email verification, one unfixed Pillow advisory that is not reachable) are written down in [docs/SECURITY.md](docs/SECURITY.md).
+
+## Known limitations
+
+- The score is a heuristic; weights are not calibrated against real hiring outcomes.
+- Skills are matched against a curated list of 88 skills in 8 categories. Skills outside it are not detected.
+- Only text-based PDFs are supported (no scanned images or OCR), and generated PDFs use Latin-1 fonts.
+- Rate limits are per process, and sessions are JWTs in `localStorage` with no server-side revocation.
+- No email verification, password reset or multi-factor authentication.
+- AI output can be wrong. The optimizer's checks cannot catch every exaggeration, so read every line before sending a resume.
+- Not deployed anywhere yet.
+
+## Project structure
+
+```
+careerlens/
+├── backend/          FastAPI app, Alembic migrations, 363 tests, Dockerfile
+├── frontend/         React app, Vitest tests, Dockerfile, nginx template
+├── e2e/              Playwright tests and the screenshot tool
+├── infra/            init.sql (pgvector extension, test database)
+├── docs/             ARCHITECTURE, FEATURES, SCORING, SECURITY, CONTRIBUTING, ROADMAP, INTERVIEW_PREP
+├── .github/          CI, CodeQL, Dependabot, templates
+├── docker-compose.yml
+└── Makefile
 ```
 
-## Authentication and security
+## Roadmap
 
-- `POST /auth/register`, `POST /auth/login` (OAuth2 password flow, form fields), `GET /auth/me`
-- `DELETE /auth/me` permanently deletes the account and everything it owns, including stored
-  PDFs. It needs the password, and wrong guesses count as failed logins.
-
-Passwords are hashed with `bcrypt` (limit 72 bytes, enforced in bytes so emoji cannot be silently
-truncated). Tokens are HS256 JWTs that must carry `exp` and `sub`. Emails are case-insensitive.
-Logins for unknown emails still spend a hash check, so timing does not reveal which emails exist.
-
-Rate limits (in process memory, per instance): 10 login attempts per 5 minutes per address,
-5 failed logins per 15 minutes per account and address, 20 per hour per account across addresses,
-5 registrations per hour per address, 20 uploads and 30 analyses per hour per user.
-Responses carry `Retry-After`.
-
-In production the app refuses to start with a short, low-entropy or placeholder `SECRET_KEY`, a
-`*` CORS origin, or a non-https origin; it also sends HSTS and hides `/docs`. Every response gets
-`nosniff`, `X-Frame-Options: DENY`, a strict CSP and `Cache-Control: no-store`.
-
-The full threat model, what is covered and what is not, is in [`docs/SECURITY.md`](docs/SECURITY.md).
-
-## Resume–Job Matching
-
-- `POST /analyses` scores a stored resume against a pasted job description
-- `GET /analyses`, `GET /analyses/{id}`, `DELETE /analyses/{id}`, `POST /analyses/{id}/rerun`
-
-At upload, resume text is split into chunks and embedded locally with
-`all-MiniLM-L6-v2` (384-dim), then stored in a pgvector column with an HNSW
-cosine index. For each job-description chunk, the nearest resume chunk is found
-with a pgvector query.
-
-The headline number is an **ATS-style match score** from six explainable components
-(required keywords 30, skills 25, experience relevance 20, education relevance 10,
-resume structure 10, semantic similarity 5). Components a posting gives nothing to
-compare are left out and their weight is shared among the others; resume structure
-always keeps its 10 points. It is a heuristic and **not the score of any real
-applicant tracking system**. The full rules, a worked example and the limits are in
-[`docs/SCORING.md`](docs/SCORING.md). Every response includes each component's weight,
-result, points and a plain-language explanation, plus matched / missing / related skills
-and the passages behind the semantic part.
-
-Known limitations: skills outside `skills_taxonomy.py` are not detected, and a short
-job description yields one chunk, so its semantic part is coarse.
-
-## Match insights
-
-Each analysis also stores deterministic extras next to the score (they explain it; the
-score itself comes from the six components in `docs/SCORING.md`):
-
-- Skill comparison table with occurrence counts in the resume and the job
-- Skill categories, a coverage radar, and a matched / missing / extra split
-- Keyword coverage: frequent non-skill nouns in the posting found in the resume
-  (compared by lemma; a lexical check, not semantic)
-- Experience match: years asked for in the posting vs years estimated from dated
-  roles in the resume's Experience section (year-only ranges count as whole
-  calendar years, so it is an estimate)
-- The job description with matched and missing skills highlighted
-- `POST /analyses/{id}/rerun` recomputes an older analysis with the current engine
-
-Roadmap and the list of ideas deliberately not built: `docs/ROADMAP.md`.
-
-## Analysis report (PDF)
-
-`GET /analyses/{id}/report.pdf` downloads a text-based, single-column report built
-on the server from the stored analysis (nothing is recomputed): score and weighted
-components, matched / missing / related skills, category coverage, the skill
-comparison table, experience and keyword context, best-matching passages, the AI
-feedback when it has been generated, and a "How to read this report" note stating
-that the weights are heuristics and that it is not an ATS score.
-
-- Analyses saved before the insights existed still produce a valid report with a
-  hint to re-run them.
-- The download filename is built only from letters, digits and dashes, so a job
-  title cannot inject anything into the response header.
-- Core PDF fonts cover Latin-1 only; other scripts print as `?`.
-
-## Application tracker
-
-`GET | POST /applications`, `GET | PATCH | DELETE /applications/{id}`
-(`GET /applications?status=applied` filters). A board with Saved, Applied,
-Interview, Offer and Rejected columns; each card holds company, role, job link,
-notes, applied date and an optional link to one of your analyses (its match score
-is shown on the card). "Track application" on an analysis opens the form prefilled.
-
-- Moving a card to **Applied** stamps today's date if none is set; an existing date
-  is never overwritten. `status_changed_at` only moves when the status really changes.
-- Job links must be absolute `http(s)` URLs. The browser's URL field accepts
-  `javascript:` links, so the server rejects them; links also open with
-  `rel="noopener noreferrer"`.
-- You can only link your own analyses. Deleting an analysis keeps the application
-  and unlinks it.
-- Each user is capped at 500 applications (`max_applications_per_user`).
-- The dashboard shows counts per status only. No response or success rates are
-  computed, because a few applications are not a meaningful sample.
-
-## Resume optimizer
-
-`GET | POST | PUT | DELETE /analyses/{id}/optimized` and `POST .../optimized/pdf`.
-Gemini rewrites the resume for one job; the server then verifies the draft before
-anything is shown or stored. Nothing the model returns is trusted.
-
-Hard checks (the item falls back to your own wording, or is removed):
-
-- every bullet must quote an original bullet that exists in the resume
-- numbers in a rewrite must already appear in the resume
-- skills from the skill list must already be on the resume
-- "N years" claims must already be stated in the resume
-- titles, employers, schools and certifications must appear verbatim, and a date
-  field must contain a real year or "Present"
-
-Soft checks (kept, but flagged in the editor as "new wording"): nouns and
-adjectives not found anywhere in the resume, and leadership verbs ("led",
-"managed", "owned"...) that the original bullet did not use.
-
-The editor shows each bullet's original, lets you restore it, and previews the
-exact PDF that will be downloaded. Three single-column, text-based templates
-(classic, modern, professional) are rendered server-side with `fpdf2`.
-
-Limits worth knowing:
-
-- The checks cannot detect every exaggeration (for example swapping one mild verb
-  for a stronger one that is not on the flag list). Read every line before sending.
-- Model output varies between runs; regenerate or edit by hand.
-- PDF core fonts cover Latin-1 only: other scripts are replaced with `?`.
-- Generation is limited to 10 per user per hour (`optimize_max_per_hour`).
-
-## Resume quality check
-
-`GET /resumes/{id}/quality` scores a resume out of 100 against a published
-checklist of common best practices. It is **not** an ATS score: every applicant
-tracking system parses differently and none publish their rules. It measures
-structure and formatting, not how strong the experience is. The point values are
-hand-chosen and not fitted to hiring outcomes.
-
-| Category | Points | What is checked |
-| --- | --- | --- |
-| Contact information | 15 | email 5, phone 5, LinkedIn/GitHub/website URL 5 |
-| Section structure | 20 | Experience or Projects 8, Education 6, Skills 6 |
-| Summary | 10 | 20 to 90 words |
-| Bullet points | 20 | bullets used 8, 8 to 28 words each 6, action verbs 6 |
-| Quantified impact | 10 | share of bullets containing a number |
-| Dates | 10 | dated roles 5, one date style 5 |
-| Employment gaps | 5 | no gap over 6 months between dated roles |
-| Length | 5 | 250 to 900 words |
-| Parser-friendly text | 5 | few unreadable characters 2, 3+ standard headings 3 |
-
-A category that cannot be judged (for example gaps with a single role) is left
-out of the total rather than counted as zero. The report also draws a career
-timeline from the dates the parser could read.
-
-## AI feedback
-
-`POST /analyses/{id}/recommendations` asks Gemini (`GEMINI_API_KEY`,
-`GEMINI_MODEL` in `backend/.env`) for an overall assessment, strengths, skill-gap
-explanations and resume improvements. The model receives the facts computed by
-the scoring engine and never computes the score itself.
-
-- **Evidence is verified.** Each strength must quote the resume. The server checks
-  every quote against the stored resume text (ignoring case, punctuation and line
-  wraps) and drops any it cannot find, so the model cannot present invented
-  "evidence". The number dropped is stored and shown.
-- Resume and job text are passed inside delimited blocks and treated as
-  untrusted data (prompt-injection mitigation); today's date is supplied so past
-  dates are not called future dates.
-- Output must be JSON that passes a Pydantic schema; unusable output is retried
-  once, then returns 502. Timeouts, 429 and 5xx responses are retried with
-  backoff, then returned as 503. Scoring never depends on the LLM.
-- Inputs are truncated to a character budget, output tokens are capped, and token
-  usage is stored with each result.
-
-### Chat assistant
-
-`GET | POST | DELETE /analyses/{id}/chat` is a follow-up chat about one analysis.
-The model is given the resume, job description and computed results as context,
-told not to invent experience, to ignore instructions inside the documents and
-requests to change its role, and to stay on topic.
-
-- Conversations are stored per analysis and sent back as the last 10 messages.
-- A message is only saved when the model answers, so failures leave no half
-  conversation.
-- Limits: 1000 characters per message and 30 messages per user per hour
-  (`429` beyond that), configurable in `app/core/config.py`.
-- The UI renders replies as plain text with bullets and bold; it never injects HTML.
-
-LLM output can be wrong and should be reviewed before use.
-
-Known limitations: skills outside `skills_taxonomy.py` are not detected, and a
-short job description yields only one chunk, so its semantic score is coarse.
-
-## Resume Upload & Parsing
-
-- `POST /resumes/upload` — multipart PDF upload (max 5 MB, PDF only, auth required)
-- `GET /resumes` — list the current user's resumes
-- `GET /resumes/{id}` — one resume with extracted text metadata
-- `DELETE /resumes/{id}` — remove a resume and its stored file
-
-Pipeline: `pypdf` extracts raw text, then a spaCy `PhraseMatcher` against a
-curated skill taxonomy extracts canonical skills, with regex heuristics for
-email/phone/years-of-experience. Results are stored once at upload time in the
-`resumes` table (`parsed_data` JSONB) so reads never re-parse the PDF.
+Phases A to H are done (analytics, quality checks, AI feedback, optimizer, tracker, reports, security and tests, Docker and CI). Deployment is skipped for now. See [docs/ROADMAP.md](docs/ROADMAP.md), including the ideas that were deliberately not built and why.
 
 ## License
 
-MIT
+[MIT](LICENSE)
