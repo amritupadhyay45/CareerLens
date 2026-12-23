@@ -42,10 +42,12 @@ export default function ResumeReportPage() {
         <dl className="grid content-center gap-4 sm:grid-cols-3">
           <div>
             <dt className="text-xs text-slate-500">Points</dt>
-            <dd className="text-2xl font-semibold text-slate-900">
-              {data.points.earned}/{data.points.possible}
+            <dd>
+              <span className="text-2xl font-semibold text-slate-900">
+                {data.points.earned}/{data.points.possible}
+              </span>
+              <span className="block text-xs text-slate-500">{scored} categories scored</span>
             </dd>
-            <p className="text-xs text-slate-500">{scored} categories scored</p>
           </div>
           <div>
             <dt className="text-xs text-slate-500">Words</dt>

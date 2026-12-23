@@ -9,6 +9,8 @@ from io import BytesIO
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
+from app.core.config import settings
+
 
 class PdfExtractionError(Exception):
     """Raised when a PDF cannot be parsed into usable text."""
@@ -19,6 +21,10 @@ def extract_text_from_pdf(file_bytes: bytes) -> str:
         reader = PdfReader(BytesIO(file_bytes))
         if reader.is_encrypted:
             raise PdfExtractionError("Password-protected PDFs are not supported")
+        if len(reader.pages) > settings.max_pdf_pages:
+            raise PdfExtractionError(
+                f"The PDF has {len(reader.pages)} pages; the limit is {settings.max_pdf_pages}"
+            )
 
         pages_text = [page.extract_text() or "" for page in reader.pages]
     except PdfReadError as exc:

@@ -5,6 +5,7 @@ from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
 from app.api.deps import get_current_user
+from app.core import rate_limit
 from app.core.config import settings
 from app.db.session import get_db
 from app.models.user import User
@@ -37,6 +38,9 @@ async def upload_resume(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> ResumeRead:
+    rate_limit.enforce(
+        "upload", str(current_user.id), settings.upload_per_user_per_hour, rate_limit.HOUR
+    )
     if file.content_type != "application/pdf":
         raise HTTPException(
             status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
@@ -63,7 +67,7 @@ async def upload_resume(
         )
     except PdfExtractionError as exc:
         raise HTTPException(
-            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+            status_code=422, detail=str(exc)
         ) from exc
 
     stored_path = resume_service.save_resume_file(current_user.id, file_bytes)

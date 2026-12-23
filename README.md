@@ -114,22 +114,45 @@ App available at http://localhost:5173.
 
 ## Testing
 
-Tests run against a dedicated `careerlens_test` database (created automatically
-by `infra/init.sql` the first time the Postgres container initializes).
+| Layer | Command | What it covers |
+| --- | --- | --- |
+| Backend unit and API | `cd backend && ./venv/bin/pytest -q` | Scoring engine, parsing, PDF generation, auth, rate limits, every endpoint, per-user isolation (real PostgreSQL, real embedding model; Gemini is faked) |
+| Frontend unit | `cd frontend && npm test` | API client and token handling, auth provider, route guard, text-safety components, formatting helpers |
+| End to end | `cd e2e && npx playwright test` | Real browser against a real stack: sign-up, upload, analysis, PDF report, application tracker, hostile-input handling, and axe-core WCAG 2.1 A/AA checks on every page in both themes |
+| Dependencies | `cd backend && ./venv/bin/pip-audit -r requirements.txt` and `cd frontend && npm audit` | Known vulnerabilities in installed packages |
+
+Backend tests run against a dedicated `careerlens_test` database (created by
+`infra/init.sql` the first time the Postgres container initializes). The e2e suite
+starts its own backend (port 8100) and frontend (port 5174) against a `careerlens_e2e`
+database, with no Gemini key, so it never touches development data or AI quota. Create
+it once with:
 
 ```bash
-cd backend
-./venv/bin/pytest -q
+docker exec careerlens-db psql -U careerlens -d postgres -c "CREATE DATABASE careerlens_e2e OWNER careerlens;"
+docker exec careerlens-db psql -U careerlens -d careerlens_e2e -c "CREATE EXTENSION IF NOT EXISTS vector;"
+cd e2e && npm install && npx playwright install chromium
 ```
 
-## Authentication
+## Authentication and security
 
-- `POST /auth/register` — create a user (`email`, `password`, optional `full_name`)
-- `POST /auth/login` — OAuth2 password flow (form fields `username`, `password`), returns a JWT
-- `GET /auth/me` — returns the current user; requires `Authorization: Bearer <token>`
+- `POST /auth/register`, `POST /auth/login` (OAuth2 password flow, form fields), `GET /auth/me`
+- `DELETE /auth/me` permanently deletes the account and everything it owns, including stored
+  PDFs. It needs the password, and wrong guesses count as failed logins.
 
-Passwords are hashed with `bcrypt`. Access tokens are signed JWTs (HS256, 24h
-expiry) using `PyJWT`.
+Passwords are hashed with `bcrypt` (limit 72 bytes, enforced in bytes so emoji cannot be silently
+truncated). Tokens are HS256 JWTs that must carry `exp` and `sub`. Emails are case-insensitive.
+Logins for unknown emails still spend a hash check, so timing does not reveal which emails exist.
+
+Rate limits (in process memory, per instance): 10 login attempts per 5 minutes per address,
+5 failed logins per 15 minutes per account and address, 20 per hour per account across addresses,
+5 registrations per hour per address, 20 uploads and 30 analyses per hour per user.
+Responses carry `Retry-After`.
+
+In production the app refuses to start with a short, low-entropy or placeholder `SECRET_KEY`, a
+`*` CORS origin, or a non-https origin; it also sends HSTS and hides `/docs`. Every response gets
+`nosniff`, `X-Frame-Options: DENY`, a strict CSP and `Cache-Control: no-store`.
+
+The full threat model, what is covered and what is not, is in [`docs/SECURITY.md`](docs/SECURITY.md).
 
 ## Resume–Job Matching
 

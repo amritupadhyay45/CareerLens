@@ -51,7 +51,12 @@ export default function CareerTimeline({
 
   return (
     <div className="space-y-4">
-      <div className="overflow-x-auto">
+      <div
+        className="overflow-x-auto"
+        tabIndex={0}
+        role="region"
+        aria-label="Career timeline chart (scrolls sideways on small screens)"
+      >
         <div className="min-w-[560px] space-y-2">
           <div className="relative ml-[11.25rem] h-5 text-xs text-slate-500">
             {years.map((year) => {

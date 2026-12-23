@@ -1,0 +1,15 @@
+{
+  "name": "careerlens-e2e",
+  "private": true,
+  "version": "0.0.0",
+  "description": "End-to-end and accessibility tests that drive a real browser against a running CareerLens stack.",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^26.6.12"
+  }
+}

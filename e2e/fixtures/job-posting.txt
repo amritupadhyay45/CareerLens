@@ -1,0 +1,9 @@
+Backend Developer
+Requirements
+- Bachelor's degree in Computer Science or a related field
+- 1+ years of experience building backend services in Python
+- Experience with REST APIs, PostgreSQL, Docker and Git
+- Solid understanding of data structures and algorithms
+Nice to have
+- Kubernetes
+- AWS

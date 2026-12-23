@@ -36,7 +36,7 @@ next one starts. A box is ticked only after that verification.
 
 ## Engineering phases
 
-- [ ] **G. Testing and security** (rate limits, security headers, secret checks,
+- [x] **G. Testing and security** (rate limits, security headers, secret checks,
   frontend unit tests, repeatable browser tests)
 - [ ] **H. Docker and CI** (Dockerfiles, GitHub Actions)
 - [ ] **I. Deployment** (Vercel, Render; done by the owner later)

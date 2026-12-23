@@ -6,6 +6,8 @@ from sqlalchemy.orm import Session
 
 from app.api.common import owned_analysis, translate_llm_errors
 from app.api.deps import get_current_user
+from app.core import rate_limit
+from app.core.config import settings
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.chat import ChatMessageRead, ChatSend, ChatThread
@@ -22,6 +24,9 @@ def create_analysis(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ) -> AnalysisRead:
+    rate_limit.enforce(
+        "analysis", str(current_user.id), settings.analysis_per_user_per_hour, rate_limit.HOUR
+    )
     resume = resume_service.get_resume_for_user(db, payload.resume_id, current_user.id)
     if resume is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found")
