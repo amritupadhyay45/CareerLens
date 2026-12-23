@@ -99,3 +99,83 @@ export interface Analysis extends AnalysisSummary {
   breakdown: Breakdown
   recommendations: Recommendations | null
 }
+
+export interface DashboardStats {
+  analyses_count: number
+  resumes_count: number
+  average_score: number | null
+  best_score: number | null
+  recommendations_count: number
+}
+
+export interface LatestAnalysis {
+  id: string
+  job_title: string | null
+  resume_filename: string
+  overall_score: number
+  skill_coverage: number | null
+  semantic_score: number
+  matched_count: number
+  required_count: number
+  missing_skills: string[]
+  potential_gain: number | null
+  created_at: string
+}
+
+export interface TrendPoint {
+  id: string
+  label: string
+  score: number
+  created_at: string
+}
+
+export interface SkillDemand {
+  skill: string
+  have: number
+  missing: number
+}
+
+export interface MissingSkill {
+  skill: string
+  count: number
+}
+
+export interface ResumePerformance {
+  resume_id: string
+  filename: string
+  analyses_count: number
+  average_score: number | null
+}
+
+export interface AnalysisRow {
+  id: string
+  job_title: string | null
+  resume_id: string
+  resume_filename: string
+  overall_score: number
+  skill_coverage: number | null
+  matched_count: number
+  required_count: number
+  matched_skills: string[]
+  missing_count: number
+  has_recommendations: boolean
+  created_at: string
+}
+
+export interface ActivityItem {
+  kind: 'analysis' | 'resume'
+  title: string
+  detail: string | null
+  at: string
+}
+
+export interface Dashboard {
+  stats: DashboardStats
+  latest: LatestAnalysis | null
+  trend: TrendPoint[]
+  top_required_skills: SkillDemand[]
+  top_missing_skills: MissingSkill[]
+  resume_performance: ResumePerformance[]
+  analyses: AnalysisRow[]
+  recent_activity: ActivityItem[]
+}

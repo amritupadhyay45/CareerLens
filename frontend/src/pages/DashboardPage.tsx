@@ -1,48 +1,76 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts'
 import Alert from '../components/Alert'
+import SkillChips from '../components/SkillChips'
 import Spinner from '../components/Spinner'
+import ActivityFeed from '../components/dashboard/ActivityFeed'
+import AnalysesTable from '../components/dashboard/AnalysesTable'
+import Card from '../components/dashboard/Card'
+import LatestAnalysisCard from '../components/dashboard/LatestAnalysisCard'
+import ResumePerformanceList from '../components/dashboard/ResumePerformanceList'
+import SkillDemandChart from '../components/dashboard/SkillDemandChart'
+import TrendChart from '../components/dashboard/TrendChart'
 import { useFetch } from '../hooks/useFetch'
-import { formatDate } from '../lib/format'
-import { scoreColor } from '../lib/score'
-import type { AnalysisSummary } from '../lib/types'
+import { api } from '../lib/api'
+import { getErrorMessage } from '../lib/errors'
+import type { AnalysisRow, Dashboard } from '../lib/types'
 
-const CHART_LIMIT = 10
+function StatCard({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div className="rounded-xl border border-slate-200 bg-white p-5">
+      <p className="text-xs text-slate-500">{label}</p>
+      <p className="text-3xl font-semibold text-slate-900">{value}</p>
+      {hint && <p className="mt-1 text-xs text-slate-400">{hint}</p>}
+    </div>
+  )
+}
+
+function EmptyState() {
+  return (
+    <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
+      <p className="text-slate-700">No analyses yet.</p>
+      <p className="mt-1 text-sm text-slate-500">
+        Upload a resume, then compare it with a job description to fill this dashboard.
+      </p>
+      <div className="mt-4 flex justify-center gap-3 text-sm">
+        <Link to="/resumes" className="font-medium text-indigo-600 hover:underline">
+          Upload resume
+        </Link>
+        <Link to="/analyses/new" className="font-medium text-indigo-600 hover:underline">
+          Start analysis
+        </Link>
+      </div>
+    </div>
+  )
+}
 
 export default function DashboardPage() {
-  const { data: analyses, error, loading } = useFetch<AnalysisSummary[]>('/analyses')
+  const { data, error, loading, reload } = useFetch<Dashboard>('/dashboard')
+  const [actionError, setActionError] = useState<string | null>(null)
 
-  if (loading) return <Spinner label="Loading your analyses" />
+  if (loading && !data) return <Spinner label="Loading your dashboard" />
   if (error) return <Alert>{error}</Alert>
+  if (!data) return null
 
-  const items = analyses ?? []
-  const average =
-    items.length > 0
-      ? items.reduce((sum, item) => sum + item.overall_score, 0) / items.length
-      : null
-  const chartData = items
-    .slice(0, CHART_LIMIT)
-    .reverse()
-    .map((item) => ({
-      label: item.job_title || formatDate(item.created_at),
-      score: item.overall_score,
-    }))
+  const { stats, latest } = data
+
+  const handleDelete = async (row: AnalysisRow) => {
+    if (!window.confirm(`Delete the analysis for "${row.job_title || 'Untitled role'}"?`)) return
+    setActionError(null)
+    try {
+      await api.delete(`/analyses/${row.id}`)
+      reload()
+    } catch (err) {
+      setActionError(getErrorMessage(err, 'Delete failed.'))
+    }
+  }
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold text-slate-900">Dashboard</h1>
-          <p className="text-sm text-slate-500">Your resume–job analyses</p>
+          <p className="text-sm text-slate-500">Your resume–job analyses at a glance</p>
         </div>
         <Link
           to="/analyses/new"
@@ -52,90 +80,71 @@ export default function DashboardPage() {
         </Link>
       </div>
 
-      {items.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center">
-          <p className="text-slate-700">No analyses yet.</p>
-          <p className="mt-1 text-sm text-slate-500">
-            Upload a resume, then compare it with a job description.
-          </p>
-          <div className="mt-4 flex justify-center gap-3 text-sm">
-            <Link to="/resumes" className="font-medium text-indigo-600 hover:underline">
-              Upload resume
-            </Link>
-            <Link to="/analyses/new" className="font-medium text-indigo-600 hover:underline">
-              Start analysis
-            </Link>
-          </div>
-        </div>
+      {actionError && <Alert>{actionError}</Alert>}
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <StatCard label="Analyses" value={String(stats.analyses_count)} />
+        <StatCard label="Resumes" value={String(stats.resumes_count)} />
+        <StatCard
+          label="Average score"
+          value={stats.average_score === null ? 'n/a' : stats.average_score.toFixed(1)}
+        />
+        <StatCard
+          label="Best score"
+          value={stats.best_score === null ? 'n/a' : stats.best_score.toFixed(1)}
+          hint={`${stats.recommendations_count} with AI recommendations`}
+        />
+      </div>
+
+      {!latest ? (
+        <EmptyState />
       ) : (
-        <>
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <p className="text-xs text-slate-500">Analyses</p>
-              <p className="text-3xl font-semibold text-slate-900">{items.length}</p>
+        <div className="grid gap-6 xl:grid-cols-[1fr_20rem]">
+          <div className="min-w-0 space-y-6">
+            <LatestAnalysisCard latest={latest} />
+
+            <div className="grid gap-6 lg:grid-cols-2">
+              <Card title="Score trend" hint="Your most recent analyses, oldest to newest">
+                <TrendChart trend={data.trend} />
+              </Card>
+              <Card
+                title="Top required skills"
+                hint="Across your analyses: on your resume vs missing"
+              >
+                <SkillDemandChart skills={data.top_required_skills} />
+              </Card>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <p className="text-xs text-slate-500">Average score</p>
-              <p className="text-3xl font-semibold text-slate-900">
-                {average?.toFixed(1)}
-              </p>
-            </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-5">
-              <p className="text-xs text-slate-500">Best score</p>
-              <p className="text-3xl font-semibold text-slate-900">
-                {Math.max(...items.map((item) => item.overall_score)).toFixed(1)}
-              </p>
-            </div>
+
+            <AnalysesTable rows={data.analyses} onDelete={handleDelete} />
           </div>
 
-          <section className="rounded-xl border border-slate-200 bg-white p-5">
-            <h2 className="mb-4 text-sm font-medium text-slate-700">
-              Recent scores (oldest to newest)
-            </h2>
-            <div className="h-64">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={chartData}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fontSize: 11 }} interval={0} />
-                  <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} />
-                  <Tooltip />
-                  <Bar dataKey="score" radius={[4, 4, 0, 0]} maxBarSize={64}>
-                    {chartData.map((entry, index) => (
-                      <Cell key={index} fill={scoreColor(entry.score)} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </section>
+          <aside className="space-y-6">
+            <Card title="Most often missing" hint="Skills requested by jobs but not on your resume">
+              {data.top_missing_skills.length === 0 ? (
+                <p className="text-sm text-slate-500">Nothing missing so far.</p>
+              ) : (
+                <ul className="space-y-2">
+                  {data.top_missing_skills.map((item) => (
+                    <li key={item.skill} className="flex items-center justify-between text-sm">
+                      <SkillChips skills={[item.skill]} tone="bad" />
+                      <span className="text-xs text-slate-500">
+                        {item.count} job{item.count === 1 ? '' : 's'}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
 
-          <section>
-            <h2 className="mb-3 text-sm font-medium text-slate-700">History</h2>
-            <ul className="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white">
-              {items.map((item) => (
-                <li key={item.id}>
-                  <Link
-                    to={`/analyses/${item.id}`}
-                    className="flex items-center justify-between px-5 py-4 hover:bg-slate-50"
-                  >
-                    <div>
-                      <p className="font-medium text-slate-900">
-                        {item.job_title || 'Untitled role'}
-                      </p>
-                      <p className="text-xs text-slate-500">{formatDate(item.created_at)}</p>
-                    </div>
-                    <span
-                      className="rounded-full px-3 py-1 text-sm font-semibold text-white"
-                      style={{ backgroundColor: scoreColor(item.overall_score) }}
-                    >
-                      {item.overall_score.toFixed(1)}
-                    </span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          </section>
-        </>
+            <Card title="Resume performance" hint="Average score per resume">
+              <ResumePerformanceList items={data.resume_performance} />
+            </Card>
+
+            <Card title="Recent activity">
+              <ActivityFeed items={data.recent_activity} />
+            </Card>
+          </aside>
+        </div>
       )}
     </div>
   )

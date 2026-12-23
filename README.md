@@ -6,13 +6,24 @@ resume improvement suggestions.
 
 ## Status
 
-🚧 Phase 6 (React frontend) complete.
+🚧 Phase 6 (React frontend and analytics dashboard) complete.
 
 ## Frontend
 
 Pages: register, login, dashboard (stats, score chart, history), resume
 upload/list/delete, new analysis, and analysis detail (score gauge, weighted
 breakdown, matched/missing skills, supporting passages, AI recommendations).
+
+### Dashboard
+
+`GET /dashboard` returns one aggregate built only from the user's saved
+analyses: stats, the latest analysis with skills/semantic gauges, a score trend,
+most-required and most-missing skills, per-resume average scores, a filterable
+analyses table (search, resume, score range, sort) and recent activity.
+
+The "potential gain" figure re-applies the scoring formula with skill coverage
+set to 100% and the semantic score unchanged. It is a calculation, not a
+prediction of what a recruiter or ATS would do.
 
 The JWT is kept in `localStorage` and sent as a Bearer token. This is simple
 but readable by any script on the page, so an XSS bug would expose it; httpOnly
