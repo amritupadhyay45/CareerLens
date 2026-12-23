@@ -1,0 +1,6 @@
+// Colour bands are a visual aid only; they are not calibrated hiring thresholds.
+export function scoreColor(score: number): string {
+  if (score >= 70) return '#16a34a'
+  if (score >= 45) return '#d97706'
+  return '#dc2626'
+}

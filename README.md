@@ -6,7 +6,17 @@ resume improvement suggestions.
 
 ## Status
 
-🚧 Phase 5 (LLM recommendations with Gemini) complete.
+🚧 Phase 6 (React frontend) complete.
+
+## Frontend
+
+Pages: register, login, dashboard (stats, score chart, history), resume
+upload/list/delete, new analysis, and analysis detail (score gauge, weighted
+breakdown, matched/missing skills, supporting passages, AI recommendations).
+
+The JWT is kept in `localStorage` and sent as a Bearer token. This is simple
+but readable by any script on the page, so an XSS bug would expose it; httpOnly
+cookies are the stricter alternative.
 
 ## Architecture
 
