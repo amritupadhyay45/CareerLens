@@ -76,8 +76,9 @@
 .dark .recharts-cartesian-axis-tick-line {
   stroke: oklch(0.31 0.025 262);
 }
-.dark .recharts-radial-bar-background-sector {
-  fill: oklch(0.31 0.025 262);
+.dark .recharts-polar-grid-concentric-polygon,
+.dark .recharts-polar-grid-angle line {
+  stroke: oklch(0.31 0.025 262);
 }
 .dark .recharts-default-tooltip {
   background-color: oklch(0.21 0.025 262) !important;

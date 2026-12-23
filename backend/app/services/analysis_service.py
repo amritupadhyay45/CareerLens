@@ -26,6 +26,17 @@ def create_analysis(
     return analysis
 
 
+def rerun_analysis(db: Session, analysis: Analysis) -> Analysis:
+    """Recompute the match with the current engine; stored AI text is kept."""
+    resume = db.get(Resume, analysis.resume_id)
+    result = compute_match(db, resume, analysis.job_description)
+    analysis.overall_score = result["overall_score"]
+    analysis.breakdown = result
+    db.commit()
+    db.refresh(analysis)
+    return analysis
+
+
 def generate_recommendations_for(db: Session, analysis: Analysis) -> Analysis:
     resume = db.get(Resume, analysis.resume_id)
     analysis.recommendations = llm_service.generate_recommendations(

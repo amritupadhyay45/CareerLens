@@ -198,6 +198,57 @@ def test_cannot_generate_recommendations_for_another_users_analysis(
     assert response.status_code == 404
 
 
+def test_analysis_includes_insights(client: TestClient) -> None:
+    headers = register_and_login(client, "i1@example.com")
+    resume_id = upload_resume(client, headers)
+
+    insights = analyze(client, headers, resume_id, BACKEND_JD).json()["breakdown"]["insights"]
+
+    assert {row["skill"] for row in insights["skill_table"]} >= {"Python", "Kubernetes"}
+    assert insights["skill_split"]["missing"] >= 1
+    assert insights["experience"]["resume_years"] is not None
+    assert insights["job_highlights"], "matched/missing skills should be highlighted"
+    assert insights["keywords"]["total"] >= 0
+
+
+def test_rerun_upgrades_an_analysis_saved_before_insights_existed(
+    client: TestClient,
+) -> None:
+    from app.models.analysis import Analysis
+    from tests.conftest import TestingSessionLocal
+
+    headers = register_and_login(client, "i2@example.com")
+    resume_id = upload_resume(client, headers)
+    created = analyze(client, headers, resume_id, BACKEND_JD).json()
+
+    with TestingSessionLocal() as db:
+        row = db.get(Analysis, created["id"])
+        legacy = dict(row.breakdown)
+        legacy.pop("insights")
+        row.breakdown = legacy
+        row.recommendations = {"model": "kept", "usage": {}, "content": {}}
+        db.commit()
+
+    before = client.get(f"/analyses/{created['id']}", headers=headers).json()
+    assert "insights" not in before["breakdown"]
+
+    response = client.post(f"/analyses/{created['id']}/rerun", headers=headers)
+    assert response.status_code == 200
+    after = response.json()
+    assert "insights" in after["breakdown"]
+    assert after["overall_score"] == created["overall_score"]
+    assert after["recommendations"]["model"] == "kept"
+
+
+def test_cannot_rerun_another_users_analysis(client: TestClient) -> None:
+    alice = register_and_login(client, "alice6@example.com")
+    bob = register_and_login(client, "bob6@example.com")
+    resume_id = upload_resume(client, alice)
+    analysis_id = analyze(client, alice, resume_id, BACKEND_JD).json()["id"]
+
+    assert client.post(f"/analyses/{analysis_id}/rerun", headers=bob).status_code == 404
+
+
 def test_deleting_resume_removes_its_analyses_and_chunks(client: TestClient) -> None:
     headers = register_and_login(client, "a5@example.com")
     resume_id = upload_resume(client, headers)

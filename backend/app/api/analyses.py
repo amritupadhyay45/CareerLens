@@ -52,6 +52,18 @@ def get_analysis(
     return AnalysisRead.model_validate(analysis)
 
 
+@router.post("/{analysis_id}/rerun", response_model=AnalysisRead)
+def rerun_analysis(
+    analysis_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> AnalysisRead:
+    analysis = analysis_service.get_analysis_for_user(db, analysis_id, current_user.id)
+    if analysis is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis not found")
+    return AnalysisRead.model_validate(analysis_service.rerun_analysis(db, analysis))
+
+
 @router.post("/{analysis_id}/recommendations", response_model=AnalysisRead)
 def generate_recommendations(
     analysis_id: uuid.UUID,

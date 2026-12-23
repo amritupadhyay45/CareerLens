@@ -110,3 +110,42 @@ SKILLS: dict[str, list[str]] = {
 CASE_SENSITIVE_SKILLS: dict[str, list[str]] = {
     "Express": ["Express", "Express.js", "ExpressJS"],
 }
+
+
+CATEGORIES: dict[str, list[str]] = {
+    "Languages": [
+        "Python", "JavaScript", "TypeScript", "Java", "C++", "C#", "Go", "Rust", "SQL", "Bash",
+    ],
+    "Frontend": [
+        "React", "Next.js", "Redux", "HTML", "CSS", "Tailwind CSS", "Vite", "Recharts", "Figma",
+    ],
+    "Backend": [
+        "Node.js", "Express", "FastAPI", "Flask", "Django", "Spring Boot", "REST APIs",
+        "GraphQL", "SQLAlchemy", "Pydantic", "JWT", "OAuth", "Microservices",
+    ],
+    "AI & Data": [
+        "Artificial Intelligence", "Generative AI", "Computer Vision", "OpenCV", "MediaPipe",
+        "Matplotlib", "Jupyter", "Machine Learning", "Deep Learning", "NLP", "spaCy", "Pandas",
+        "NumPy", "scikit-learn", "TensorFlow", "PyTorch", "Hugging Face", "Sentence Transformers",
+        "LangChain", "LLMs", "OpenAI", "Gemini", "Vector Search", "Power BI", "Tableau",
+    ],
+    "Databases": [
+        "PostgreSQL", "MongoDB", "MySQL", "Redis", "SQLite", "Firebase", "Supabase", "pgvector",
+        "DBMS",
+    ],
+    "DevOps & Cloud": [
+        "Docker", "Kubernetes", "AWS", "Azure", "GCP", "GitHub Actions", "CI/CD", "Linux",
+        "Vercel", "Render",
+    ],
+    "CS Fundamentals": [
+        "Data Structures", "Algorithms", "System Design", "Operating Systems",
+        "Computer Networks", "OOP",
+    ],
+    "Tools & Practices": ["Git", "GitHub", "Agile", "Scrum", "Unit Testing", "Postman"],
+}
+
+CATEGORY_ORDER: list[str] = list(CATEGORIES)
+
+SKILL_CATEGORY: dict[str, str] = {
+    skill: category for category, skills in CATEGORIES.items() for skill in skills
+}

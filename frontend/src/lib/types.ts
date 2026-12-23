@@ -58,6 +58,7 @@ export interface Breakdown {
   top_matching_passages: Passage[]
   weakest_passages: Passage[]
   notes: string[]
+  insights?: Insights
 }
 
 export interface SkillGapExplanation {
@@ -178,4 +179,54 @@ export interface Dashboard {
   resume_performance: ResumePerformance[]
   analyses: AnalysisRow[]
   recent_activity: ActivityItem[]
+}
+
+export type SkillStatus = 'matched' | 'missing' | 'unrequired'
+
+export interface SkillRow {
+  skill: string
+  category: string
+  resume_count: number
+  job_count: number
+  status: SkillStatus
+}
+
+export interface CategoryCoverage {
+  category: string
+  required: number
+  matched: number
+  resume_total: number
+  coverage: number | null
+}
+
+export interface KeywordCoverage {
+  score: number | null
+  total: number
+  matched: string[]
+  missing: string[]
+}
+
+export interface ExperienceMatch {
+  required_years: number | null
+  resume_years: number | null
+  basis: string | null
+  score: number | null
+  note: string
+}
+
+export interface HighlightSpan {
+  start: number
+  end: number
+  skill: string
+  status: 'matched' | 'missing'
+}
+
+export interface Insights {
+  skill_table: SkillRow[]
+  skill_split: { matched: number; missing: number; unrequired: number }
+  category_coverage: CategoryCoverage[]
+  keywords: KeywordCoverage
+  experience: ExperienceMatch
+  job_signals: { work_policy: string[] }
+  job_highlights: HighlightSpan[]
 }

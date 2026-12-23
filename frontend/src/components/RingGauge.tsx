@@ -1,4 +1,4 @@
-import { scoreColor } from '../../lib/score'
+import { scoreColor } from '../lib/score'
 
 interface RingGaugeProps {
   value: number | null

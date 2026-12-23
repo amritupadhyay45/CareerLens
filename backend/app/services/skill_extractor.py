@@ -7,6 +7,7 @@ matching with Sentence Transformers on top of this.
 """
 
 import re
+from dataclasses import dataclass
 from functools import lru_cache
 
 import spacy
@@ -77,15 +78,39 @@ def _extract_candidate_name(text: str, nlp: Language) -> str | None:
     return person_entities[0] if person_entities else None
 
 
-def extract_skills(text: str) -> list[str]:
+@dataclass(frozen=True)
+class SkillMention:
+    skill: str
+    start: int
+    end: int
+
+
+def get_nlp() -> Language:
+    return _get_skill_matcher()[0]
+
+
+def find_skill_mentions(text: str) -> list[SkillMention]:
+    """Every taxonomy skill occurrence with character offsets, in text order."""
     nlp, matcher, case_sensitive_matcher = _get_skill_matcher()
     doc = nlp(text)
 
-    matched_skills: set[str] = set()
-    for match_id, _start, _end in matcher(doc):
-        matched_skills.add(nlp.vocab.strings[match_id])
-    for match_id, _start, _end in case_sensitive_matcher(doc):
-        matched_skills.add(nlp.vocab.strings[match_id])
+    seen: set[SkillMention] = set()
+    for active_matcher in (matcher, case_sensitive_matcher):
+        for match_id, start, end in active_matcher(doc):
+            span = doc[start:end]
+            seen.add(SkillMention(nlp.vocab.strings[match_id], span.start_char, span.end_char))
+    return sorted(seen, key=lambda m: (m.start, -(m.end - m.start), m.skill))
+
+
+def count_skill_mentions(text: str) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for mention in find_skill_mentions(text):
+        counts[mention.skill] = counts.get(mention.skill, 0) + 1
+    return counts
+
+
+def extract_skills(text: str) -> list[str]:
+    matched_skills = {mention.skill for mention in find_skill_mentions(text)}
 
     # Preserve taxonomy order for deterministic output, not spaCy match order.
     skill_order = list(SKILLS) + [

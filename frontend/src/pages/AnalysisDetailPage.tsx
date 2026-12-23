@@ -2,7 +2,12 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Alert from '../components/Alert'
-import ScoreGauge from '../components/ScoreGauge'
+import CategoryRadar from '../components/analysis/CategoryRadar'
+import HighlightedJob from '../components/analysis/HighlightedJob'
+import ScoreRings from '../components/analysis/ScoreRings'
+import SignalsPanel from '../components/analysis/SignalsPanel'
+import SkillComparisonTable from '../components/analysis/SkillComparisonTable'
+import SkillSplitDonut from '../components/analysis/SkillSplitDonut'
 import SkillChips from '../components/SkillChips'
 import Spinner from '../components/Spinner'
 import { useFetch } from '../hooks/useFetch'
@@ -61,9 +66,7 @@ function PassageList({ passages }: { passages: Passage[] }) {
     <ul className="space-y-3">
       {passages.map((passage, index) => (
         <li key={index} className="space-y-2 rounded-lg bg-slate-50 p-3 text-xs">
-          <p className="text-slate-500">
-            Similarity {passage.similarity.toFixed(2)}
-          </p>
+          <p className="text-slate-500">Similarity {passage.similarity.toFixed(2)}</p>
           <p>
             <span className="font-semibold text-slate-700">Job: </span>
             <span className="whitespace-pre-line text-slate-600">
@@ -87,12 +90,14 @@ export default function AnalysisDetailPage() {
   const navigate = useNavigate()
   const { data: analysis, error, loading, setData } = useFetch<Analysis>(`/analyses/${id}`)
   const [generating, setGenerating] = useState(false)
+  const [rerunning, setRerunning] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
   if (loading) return <Spinner label="Loading analysis" />
   if (error || !analysis) return <Alert>{error ?? 'Analysis not found.'}</Alert>
 
   const { breakdown, recommendations } = analysis
+  const { insights } = breakdown
   const { skill_coverage: skills, semantic_similarity: semantic } = breakdown.components
 
   const handleGenerate = async () => {
@@ -105,6 +110,19 @@ export default function AnalysisDetailPage() {
       setActionError(getErrorMessage(err, 'Could not generate recommendations.'))
     } finally {
       setGenerating(false)
+    }
+  }
+
+  const handleRerun = async () => {
+    setActionError(null)
+    setRerunning(true)
+    try {
+      const { data } = await api.post<Analysis>(`/analyses/${analysis.id}/rerun`)
+      setData(data)
+    } catch (err) {
+      setActionError(getErrorMessage(err, 'Could not re-run this analysis.'))
+    } finally {
+      setRerunning(false)
     }
   }
 
@@ -130,13 +148,23 @@ export default function AnalysisDetailPage() {
           </h1>
           <p className="text-sm text-slate-500">{formatDate(analysis.created_at)}</p>
         </div>
-        <button
-          type="button"
-          onClick={handleDelete}
-          className="rounded-md border border-red-200 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50"
-        >
-          Delete
-        </button>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={handleRerun}
+            disabled={rerunning}
+            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+          >
+            {rerunning ? 'Re-running…' : 'Re-run'}
+          </button>
+          <button
+            type="button"
+            onClick={handleDelete}
+            className="rounded-md border border-red-200 px-3 py-1.5 text-sm text-red-700 hover:bg-red-50"
+          >
+            Delete
+          </button>
+        </div>
       </div>
 
       {actionError && <Alert>{actionError}</Alert>}
@@ -145,11 +173,17 @@ export default function AnalysisDetailPage() {
           {note}
         </Alert>
       ))}
+      {!insights && (
+        <Alert kind="info">
+          This analysis was saved before the detailed insights existed. Use Re-run to add them;
+          the overall score is recalculated with the same formula and your AI recommendations
+          are kept.
+        </Alert>
+      )}
 
-      <div className="grid gap-6 md:grid-cols-[auto_1fr]">
-        <div className="flex items-center justify-center rounded-xl border border-slate-200 bg-white p-6">
-          <ScoreGauge score={analysis.overall_score} />
-        </div>
+      <ScoreRings breakdown={breakdown} overall={analysis.overall_score} />
+
+      <div className="grid gap-6 lg:grid-cols-2">
         <Section title="How the score was calculated">
           <WeightedBar
             label="Skill coverage"
@@ -171,24 +205,47 @@ export default function AnalysisDetailPage() {
             Weights and rescaling bounds are fixed heuristics, not trained values.
           </p>
         </Section>
+
+        {insights ? (
+          <Section title="Matched, missing and extra skills">
+            <SkillSplitDonut split={insights.skill_split} />
+          </Section>
+        ) : (
+          <div className="space-y-6">
+            <Section title="Skills you have">
+              <SkillChips
+                skills={breakdown.matched_skills}
+                tone="good"
+                emptyText="No matching skills found."
+              />
+            </Section>
+            <Section title="Skills missing from your resume">
+              <SkillChips skills={breakdown.missing_skills} tone="bad" emptyText="Nothing missing." />
+            </Section>
+          </div>
+        )}
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <Section title="Skills you have">
-          <SkillChips
-            skills={breakdown.matched_skills}
-            tone="good"
-            emptyText="No matching skills found."
-          />
-        </Section>
-        <Section title="Skills missing from your resume">
-          <SkillChips
-            skills={breakdown.missing_skills}
-            tone="bad"
-            emptyText="Nothing missing."
-          />
-        </Section>
-      </div>
+      {insights && (
+        <>
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Section title="Coverage by skill category">
+              <CategoryRadar categories={insights.category_coverage} />
+            </Section>
+            <Section title="Experience, work policy and keywords">
+              <SignalsPanel insights={insights} />
+            </Section>
+          </div>
+
+          <Section title="Skill comparison">
+            <SkillComparisonTable rows={insights.skill_table} />
+          </Section>
+
+          <Section title="Job description with your skills highlighted">
+            <HighlightedJob text={analysis.job_description} spans={insights.job_highlights} />
+          </Section>
+        </>
+      )}
 
       {breakdown.related_skills.length > 0 && (
         <Section title="Related skills you already have">

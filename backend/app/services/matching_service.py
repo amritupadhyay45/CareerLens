@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from app.models.resume import Resume
 from app.models.resume_chunk import ResumeChunk
 from app.services.embedding_service import chunk_text, embed_texts
+from app.services.insights_service import build_insights
 from app.services.skill_extractor import extract_skills
 
 SKILL_WEIGHT = 0.6
@@ -116,6 +117,14 @@ def compute_match(db: Session, resume: Resume, job_description: str) -> dict:
     )
 
     top_passages = sorted(matches, key=lambda m: m["similarity"], reverse=True)
+    insights = build_insights(
+        resume_text=resume.extracted_text,
+        resume_skills=resume_skills,
+        stated_years=resume.parsed_data.get("years_of_experience"),
+        job_description=job_description,
+        matched=matched,
+        missing=missing,
+    )
     return {
         "overall_score": round(overall, 1),
         "components": {
@@ -141,4 +150,5 @@ def compute_match(db: Session, resume: Resume, job_description: str) -> dict:
         if len(top_passages) > TOP_PASSAGES
         else [],
         "notes": notes,
+        "insights": insights,
     }

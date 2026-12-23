@@ -3,7 +3,7 @@ import { formatDate } from '../../lib/format'
 import { scoreBand, scoreColor } from '../../lib/score'
 import type { LatestAnalysis } from '../../lib/types'
 import SkillChips from '../SkillChips'
-import RingGauge from './RingGauge'
+import RingGauge from '../RingGauge'
 
 export default function LatestAnalysisCard({ latest }: { latest: LatestAnalysis }) {
   const coverage = latest.skill_coverage === null ? null : latest.skill_coverage * 100

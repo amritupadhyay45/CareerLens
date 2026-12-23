@@ -150,6 +150,23 @@ heuristics, not calibrated on labelled data. Every response includes the
 components, matched/missing skills, related skills and the passages behind the
 semantic score so the number can be audited.
 
+## Match insights
+
+Each analysis also stores deterministic extras next to the score (they explain
+it and never change `overall_score`):
+
+- Skill comparison table with occurrence counts in the resume and the job
+- Skill categories, a coverage radar, and a matched / missing / extra split
+- Keyword coverage: frequent non-skill nouns in the posting found in the resume
+  (compared by lemma; a lexical check, not semantic)
+- Experience match: years asked for in the posting vs years estimated from dated
+  roles in the resume's Experience section (year-only ranges count as whole
+  calendar years, so it is an estimate)
+- The job description with matched and missing skills highlighted
+- `POST /analyses/{id}/rerun` recomputes an older analysis with the current engine
+
+Roadmap and the list of ideas deliberately not built: `docs/ROADMAP.md`.
+
 ## AI Recommendations
 
 `POST /analyses/{id}/recommendations` asks Gemini (`GEMINI_API_KEY`,
