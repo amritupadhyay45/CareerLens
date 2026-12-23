@@ -6,7 +6,7 @@ resume improvement suggestions.
 
 ## Status
 
-🚧 Phase 4 (embeddings, pgvector, explainable resume–job matching) complete.
+🚧 Phase 5 (LLM recommendations with Gemini) complete.
 
 ## Architecture
 
@@ -128,6 +128,23 @@ The weights and the cosine rescaling bounds (0.20–0.70) are hand-picked
 heuristics, not calibrated on labelled data. Every response includes the
 components, matched/missing skills, related skills and the passages behind the
 semantic score so the number can be audited.
+
+## AI Recommendations
+
+`POST /analyses/{id}/recommendations` asks Gemini (`GEMINI_API_KEY`,
+`GEMINI_MODEL` in `backend/.env`) to explain missing skills and suggest resume
+improvements. The model receives the facts computed by the scoring engine and
+never computes the score itself.
+
+- Resume and job text are passed inside delimited blocks and treated as
+  untrusted data (prompt-injection mitigation).
+- Output must be JSON that passes a Pydantic schema; invalid output returns 502.
+- Inputs are truncated to a character budget, output tokens are capped, and
+  token usage is stored with each result.
+- Timeouts, 429 and 5xx responses are retried with backoff, then returned as 503.
+  Scoring still works when the LLM is down.
+
+LLM suggestions can be wrong and should be reviewed before use.
 
 Known limitations: skills outside `skills_taxonomy.py` are not detected, and a
 short job description yields only one chunk, so its semantic score is coarse.

@@ -120,6 +120,84 @@ def test_list_get_and_delete_analysis(client: TestClient) -> None:
     assert client.get(f"/analyses/{analysis_id}", headers=headers).status_code == 404
 
 
+FAKE_RECOMMENDATIONS = {
+    "model": "fake-model",
+    "usage": {"prompt_tokens": 1, "output_tokens": 1, "estimated_input_tokens": 1},
+    "content": {"summary": "ok", "skill_gap_explanations": [], "resume_improvements": []},
+}
+
+
+def test_recommendations_are_generated_and_persisted(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.services import llm_service
+
+    captured = {}
+
+    def fake_generate(**kwargs: object) -> dict:
+        captured.update(kwargs)
+        return FAKE_RECOMMENDATIONS
+
+    monkeypatch.setattr(llm_service, "generate_recommendations", fake_generate)
+    headers = register_and_login(client, "r1@example.com")
+    resume_id = upload_resume(client, headers)
+    analysis_id = analyze(client, headers, resume_id, BACKEND_JD).json()["id"]
+
+    response = client.post(f"/analyses/{analysis_id}/recommendations", headers=headers)
+    assert response.status_code == 200
+    assert response.json()["recommendations"]["content"]["summary"] == "ok"
+    assert "Jane Doe" in captured["resume_text"]
+    assert "Kubernetes" in captured["analysis"]["missing_skills"]
+
+    stored = client.get(f"/analyses/{analysis_id}", headers=headers).json()
+    assert stored["recommendations"]["model"] == "fake-model"
+
+
+@pytest.mark.parametrize(
+    ("error_name", "expected_status"),
+    [
+        ("LLMNotConfiguredError", 503),
+        ("LLMUnavailableError", 503),
+        ("LLMResponseError", 502),
+    ],
+)
+def test_recommendation_errors_map_to_http_status(
+    client: TestClient,
+    monkeypatch: pytest.MonkeyPatch,
+    error_name: str,
+    expected_status: int,
+) -> None:
+    from app.services import llm_service
+
+    def failing(**_kwargs: object) -> dict:
+        raise getattr(llm_service, error_name)("secret provider detail")
+
+    monkeypatch.setattr(llm_service, "generate_recommendations", failing)
+    headers = register_and_login(client, f"r-{error_name}@example.com")
+    resume_id = upload_resume(client, headers)
+    analysis_id = analyze(client, headers, resume_id, BACKEND_JD).json()["id"]
+
+    response = client.post(f"/analyses/{analysis_id}/recommendations", headers=headers)
+    assert response.status_code == expected_status
+    assert "secret provider detail" not in response.text
+
+    still_there = client.get(f"/analyses/{analysis_id}", headers=headers).json()
+    assert still_there["recommendations"] is None
+    assert still_there["overall_score"] >= 0
+
+
+def test_cannot_generate_recommendations_for_another_users_analysis(
+    client: TestClient,
+) -> None:
+    alice = register_and_login(client, "alice4@example.com")
+    bob = register_and_login(client, "bob4@example.com")
+    resume_id = upload_resume(client, alice)
+    analysis_id = analyze(client, alice, resume_id, BACKEND_JD).json()["id"]
+
+    response = client.post(f"/analyses/{analysis_id}/recommendations", headers=bob)
+    assert response.status_code == 404
+
+
 def test_deleting_resume_removes_its_analyses_and_chunks(client: TestClient) -> None:
     headers = register_and_login(client, "a5@example.com")
     resume_id = upload_resume(client, headers)

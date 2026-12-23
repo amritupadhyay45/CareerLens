@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.models.analysis import Analysis
 from app.models.resume import Resume
+from app.services import llm_service
 from app.services.matching_service import compute_match
 
 
@@ -20,6 +21,19 @@ def create_analysis(
         breakdown=result,
     )
     db.add(analysis)
+    db.commit()
+    db.refresh(analysis)
+    return analysis
+
+
+def generate_recommendations_for(db: Session, analysis: Analysis) -> Analysis:
+    resume = db.get(Resume, analysis.resume_id)
+    analysis.recommendations = llm_service.generate_recommendations(
+        resume_text=resume.extracted_text,
+        job_title=analysis.job_title,
+        job_description=analysis.job_description,
+        analysis=analysis.breakdown,
+    )
     db.commit()
     db.refresh(analysis)
     return analysis

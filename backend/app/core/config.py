@@ -13,5 +13,13 @@ class Settings(BaseSettings):
     upload_dir: str = "uploads"
     max_upload_size_bytes: int = 5 * 1024 * 1024  # 5 MB
 
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-3.5-flash-lite"
+    llm_timeout_seconds: float = 30.0
+    llm_max_retries: int = 2
+    llm_max_output_tokens: int = 2048
+    llm_max_resume_chars: int = 8000
+    llm_max_job_chars: int = 4000
+
 
 settings = Settings()

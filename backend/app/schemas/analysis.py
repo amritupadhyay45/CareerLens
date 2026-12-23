@@ -19,6 +19,7 @@ class AnalysisRead(BaseModel):
     job_description: str
     overall_score: float
     breakdown: dict
+    recommendations: dict | None
     created_at: datetime
 
 
