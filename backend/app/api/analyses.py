@@ -1,6 +1,7 @@
+import re
 import uuid
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
 
 from app.api.common import owned_analysis, translate_llm_errors
@@ -10,6 +11,7 @@ from app.models.user import User
 from app.schemas.chat import ChatMessageRead, ChatSend, ChatThread
 from app.schemas.analysis import AnalysisCreate, AnalysisRead, AnalysisSummary
 from app.services import analysis_service, chat_service, resume_service
+from app.services.report_pdf import build_report_pdf
 
 router = APIRouter(prefix="/analyses", tags=["analyses"])
 
@@ -52,6 +54,30 @@ def get_analysis(
     if analysis is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Analysis not found")
     return AnalysisRead.model_validate(analysis)
+
+
+def _report_filename(job_title: str | None) -> str:
+    """ASCII letters, digits and dashes only, so a title can never alter the header."""
+    slug = re.sub(r"[^A-Za-z0-9]+", "-", job_title or "").strip("-")[:50]
+    return f"careerlens-report-{slug or 'analysis'}.pdf"
+
+
+@router.get("/{analysis_id}/report.pdf")
+def download_report(
+    analysis_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> Response:
+    analysis = owned_analysis(db, analysis_id, current_user)
+    resume = resume_service.get_resume_for_user(db, analysis.resume_id, current_user.id)
+    pdf = build_report_pdf(analysis, resume.original_filename if resume else "resume.pdf")
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": f'attachment; filename="{_report_filename(analysis.job_title)}"'
+        },
+    )
 
 
 @router.post("/{analysis_id}/rerun", response_model=AnalysisRead)

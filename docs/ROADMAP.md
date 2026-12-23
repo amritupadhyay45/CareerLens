@@ -26,7 +26,7 @@ next one starts. A box is ticked only after that verification.
 - [x] **E. Application tracker**
   - Company, status pipeline (saved, applied, interview, offer, rejected),
     notes, linked analysis, dashboard stats
-- [ ] **F. Reports**
+- [x] **F. Reports**
   - Downloadable analysis report
 
 ## Engineering phases

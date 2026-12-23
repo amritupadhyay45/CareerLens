@@ -15,6 +15,7 @@ import { useFetch } from '../hooks/useFetch'
 import { api } from '../lib/api'
 import { getErrorMessage } from '../lib/errors'
 import { formatDate, formatPercent } from '../lib/format'
+import { downloadAnalysisReport } from '../lib/report'
 import type { Analysis, Passage } from '../lib/types'
 
 const PRIORITY_STYLES = {
@@ -92,6 +93,7 @@ export default function AnalysisDetailPage() {
   const { data: analysis, error, loading, setData } = useFetch<Analysis>(`/analyses/${id}`)
   const [generating, setGenerating] = useState(false)
   const [rerunning, setRerunning] = useState(false)
+  const [downloading, setDownloading] = useState(false)
   const [actionError, setActionError] = useState<string | null>(null)
 
   if (loading) return <Spinner label="Loading analysis" />
@@ -124,6 +126,18 @@ export default function AnalysisDetailPage() {
       setActionError(getErrorMessage(err, 'Could not re-run this analysis.'))
     } finally {
       setRerunning(false)
+    }
+  }
+
+  const handleReport = async () => {
+    setActionError(null)
+    setDownloading(true)
+    try {
+      await downloadAnalysisReport(analysis.id, analysis.job_title)
+    } catch (err) {
+      setActionError(getErrorMessage(err, 'Could not build the report.'))
+    } finally {
+      setDownloading(false)
     }
   }
 
@@ -162,6 +176,14 @@ export default function AnalysisDetailPage() {
           >
             Optimize my resume
           </Link>
+          <button
+            type="button"
+            onClick={handleReport}
+            disabled={downloading}
+            className="rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-100 disabled:opacity-60"
+          >
+            {downloading ? 'Building report…' : 'Download report'}
+          </button>
           <button
             type="button"
             onClick={handleRerun}

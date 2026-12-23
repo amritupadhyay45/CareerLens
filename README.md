@@ -167,6 +167,21 @@ it and never change `overall_score`):
 
 Roadmap and the list of ideas deliberately not built: `docs/ROADMAP.md`.
 
+## Analysis report (PDF)
+
+`GET /analyses/{id}/report.pdf` downloads a text-based, single-column report built
+on the server from the stored analysis (nothing is recomputed): score and weighted
+components, matched / missing / related skills, category coverage, the skill
+comparison table, experience and keyword context, best-matching passages, the AI
+feedback when it has been generated, and a "How to read this report" note stating
+that the weights are heuristics and that it is not an ATS score.
+
+- Analyses saved before the insights existed still produce a valid report with a
+  hint to re-run them.
+- The download filename is built only from letters, digits and dashes, so a job
+  title cannot inject anything into the response header.
+- Core PDF fonts cover Latin-1 only; other scripts print as `?`.
+
 ## Application tracker
 
 `GET | POST /applications`, `GET | PATCH | DELETE /applications/{id}`
