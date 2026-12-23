@@ -1,0 +1,22 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: careerlens-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: careerlens
+      POSTGRES_PASSWORD: careerlens
+      POSTGRES_DB: careerlens
+    ports:
+      - "5432:5432"
+    volumes:
+      - careerlens_pgdata:/var/lib/postgresql/data
+      - ./infra/init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U careerlens -d careerlens"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  careerlens_pgdata:
