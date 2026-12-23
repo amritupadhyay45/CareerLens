@@ -8,6 +8,7 @@ import ScoreRings from '../components/analysis/ScoreRings'
 import SignalsPanel from '../components/analysis/SignalsPanel'
 import SkillComparisonTable from '../components/analysis/SkillComparisonTable'
 import SkillSplitDonut from '../components/analysis/SkillSplitDonut'
+import ChatPanel from '../components/chat/ChatPanel'
 import SkillChips from '../components/SkillChips'
 import Spinner from '../components/Spinner'
 import { useFetch } from '../hooks/useFetch'
@@ -292,7 +293,44 @@ export default function AnalysisDetailPage() {
 
         {recommendations && (
           <div className="space-y-5">
+            {recommendations.content.overall_assessment && (
+              <div className="rounded-lg border border-indigo-200 bg-indigo-50 p-4 text-sm text-slate-800">
+                <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-indigo-700">
+                  Overall assessment
+                </p>
+                {recommendations.content.overall_assessment}
+              </div>
+            )}
             <p className="text-sm text-slate-700">{recommendations.content.summary}</p>
+
+            {recommendations.content.strengths && recommendations.content.strengths.length > 0 && (
+              <div className="space-y-3">
+                <h3 className="text-sm font-medium text-slate-800">
+                  Strengths, with evidence from your resume
+                </h3>
+                {recommendations.content.strengths.map((strength) => (
+                  <div key={strength.title} className="rounded-lg bg-slate-50 p-3 text-sm">
+                    <p className="font-semibold text-slate-800">{strength.title}</p>
+                    <blockquote className="my-2 border-l-4 border-green-600 pl-3 italic text-slate-600">
+                      “{strength.evidence_quote}”
+                    </blockquote>
+                    <p className="text-slate-600">{strength.why_it_matters}</p>
+                  </div>
+                ))}
+                {(recommendations.meta?.strengths_dropped ?? 0) > 0 && (
+                  <p className="text-xs text-slate-500">
+                    {recommendations.meta?.strengths_dropped} suggested strength(s) were removed
+                    because their quote could not be found in your resume.
+                  </p>
+                )}
+              </div>
+            )}
+            {!recommendations.content.strengths && (
+              <p className="text-xs text-slate-500">
+                These recommendations were generated before strengths existed. Use Regenerate to
+                add an overall assessment and strengths with evidence.
+              </p>
+            )}
 
             {recommendations.content.skill_gap_explanations.length > 0 && (
               <div className="space-y-3">
@@ -345,6 +383,10 @@ export default function AnalysisDetailPage() {
             </div>
           </div>
         )}
+      </Section>
+
+      <Section title="Ask about this analysis">
+        <ChatPanel analysisId={analysis.id} />
       </Section>
     </div>
   )

@@ -21,5 +21,10 @@ class Settings(BaseSettings):
     llm_max_resume_chars: int = 8000
     llm_max_job_chars: int = 4000
 
+    llm_chat_max_output_tokens: int = 700
+    chat_max_message_chars: int = 1000
+    chat_history_messages: int = 10
+    chat_max_messages_per_hour: int = 30
+
 
 settings = Settings()

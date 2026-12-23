@@ -73,14 +73,23 @@ export interface ResumeImprovement {
   priority: 'high' | 'medium' | 'low'
 }
 
+export interface Strength {
+  title: string
+  evidence_quote: string
+  why_it_matters: string
+}
+
 export interface Recommendations {
   model: string
+  meta?: { strengths_dropped: number }
   usage: {
     prompt_tokens: number | null
     output_tokens: number | null
     estimated_input_tokens: number
   }
   content: {
+    overall_assessment?: string
+    strengths?: Strength[]
     summary: string
     skill_gap_explanations: SkillGapExplanation[]
     resume_improvements: ResumeImprovement[]
@@ -269,4 +278,11 @@ export interface QualityReport {
   improvements: { category: string; text: string }[]
   stats: { words: number; bullets: number; sections: string[] }
   timeline: { items: TimelineItem[]; gaps: TimelineGap[] }
+}
+
+export interface ChatMessage {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  created_at: string
 }

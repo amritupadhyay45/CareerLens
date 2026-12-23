@@ -191,22 +191,41 @@ A category that cannot be judged (for example gaps with a single role) is left
 out of the total rather than counted as zero. The report also draws a career
 timeline from the dates the parser could read.
 
-## AI Recommendations
+## AI feedback
 
 `POST /analyses/{id}/recommendations` asks Gemini (`GEMINI_API_KEY`,
-`GEMINI_MODEL` in `backend/.env`) to explain missing skills and suggest resume
-improvements. The model receives the facts computed by the scoring engine and
-never computes the score itself.
+`GEMINI_MODEL` in `backend/.env`) for an overall assessment, strengths, skill-gap
+explanations and resume improvements. The model receives the facts computed by
+the scoring engine and never computes the score itself.
 
+- **Evidence is verified.** Each strength must quote the resume. The server checks
+  every quote against the stored resume text (ignoring case, punctuation and line
+  wraps) and drops any it cannot find, so the model cannot present invented
+  "evidence". The number dropped is stored and shown.
 - Resume and job text are passed inside delimited blocks and treated as
-  untrusted data (prompt-injection mitigation).
-- Output must be JSON that passes a Pydantic schema; invalid output returns 502.
-- Inputs are truncated to a character budget, output tokens are capped, and
-  token usage is stored with each result.
-- Timeouts, 429 and 5xx responses are retried with backoff, then returned as 503.
-  Scoring still works when the LLM is down.
+  untrusted data (prompt-injection mitigation); today's date is supplied so past
+  dates are not called future dates.
+- Output must be JSON that passes a Pydantic schema; unusable output is retried
+  once, then returns 502. Timeouts, 429 and 5xx responses are retried with
+  backoff, then returned as 503. Scoring never depends on the LLM.
+- Inputs are truncated to a character budget, output tokens are capped, and token
+  usage is stored with each result.
 
-LLM suggestions can be wrong and should be reviewed before use.
+### Chat assistant
+
+`GET | POST | DELETE /analyses/{id}/chat` is a follow-up chat about one analysis.
+The model is given the resume, job description and computed results as context,
+told not to invent experience, to ignore instructions inside the documents and
+requests to change its role, and to stay on topic.
+
+- Conversations are stored per analysis and sent back as the last 10 messages.
+- A message is only saved when the model answers, so failures leave no half
+  conversation.
+- Limits: 1000 characters per message and 30 messages per user per hour
+  (`429` beyond that), configurable in `app/core/config.py`.
+- The UI renders replies as plain text with bullets and bold; it never injects HTML.
+
+LLM output can be wrong and should be reviewed before use.
 
 Known limitations: skills outside `skills_taxonomy.py` are not detected, and a
 short job description yields only one chunk, so its semantic score is coarse.

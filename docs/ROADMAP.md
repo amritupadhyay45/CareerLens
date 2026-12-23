@@ -16,7 +16,7 @@ next one starts. A box is ticked only after that verification.
     employment gaps, bullet use and length, summary length, resume length
   - Strengths and areas for improvement with points per category
   - Career timeline built from dated roles
-- [ ] **C. Deeper AI feedback**
+- [x] **C. Deeper AI feedback**
   - Overall assessment, strengths with evidence quoted from the resume
   - Chat assistant grounded in the analysis
 - [ ] **D. Resume optimizer**
