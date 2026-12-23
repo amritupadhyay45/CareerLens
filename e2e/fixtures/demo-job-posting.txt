@@ -1,0 +1,24 @@
+Backend Engineer, Platform Team (fictional posting used for demo screenshots)
+
+About the role
+Northwind Example Ltd is looking for a backend engineer to build and run the REST APIs
+behind our customer reporting product. You will work in a small team, review code, and
+own services from design to production.
+
+Requirements
+- Bachelor's degree in Computer Science, Engineering or a related field
+- 2+ years of experience building backend services in Python
+- Hands-on experience with FastAPI or a similar framework, and REST API design
+- Strong knowledge of PostgreSQL, including query tuning
+- Experience with Docker and Git, and writing automated tests
+- Good understanding of data structures and algorithms
+
+Nice to have
+- Experience deploying to AWS
+- Kubernetes and CI/CD pipelines with GitHub Actions
+- Redis or other caching layers
+
+Responsibilities
+- Design, build and maintain REST APIs used by internal and external clients
+- Improve the performance and reliability of existing services
+- Write clear documentation and tests for every service you ship
