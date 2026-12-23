@@ -10,5 +10,8 @@ class Settings(BaseSettings):
     secret_key: str
     cors_origins: list[str] = ["http://localhost:5173"]
 
+    upload_dir: str = "uploads"
+    max_upload_size_bytes: int = 5 * 1024 * 1024  # 5 MB
+
 
 settings = Settings()

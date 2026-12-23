@@ -10,3 +10,5 @@ python-dotenv==1.0.1
 pyjwt==2.9.0
 bcrypt==5.1.0
 python-multipart==0.0.20
+pypdf==5.1.0
+spacy==3.8.3

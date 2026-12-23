@@ -6,7 +6,7 @@ resume improvement suggestions.
 
 ## Status
 
-🚧 Phase 2 (backend engineering: SQLAlchemy models, JWT auth) complete.
+🚧 Phase 3 (resume processing: PDF upload, text extraction, NLP skill extraction) complete.
 
 ## Architecture
 
@@ -59,6 +59,7 @@ docker compose up -d
 cd backend
 python3.11 -m venv venv
 ./venv/bin/pip install -r requirements-dev.txt
+./venv/bin/python -m spacy download en_core_web_sm
 cp .env.example .env   # adjust if needed
 ./venv/bin/uvicorn app.main:app --reload --port 8000
 ```
@@ -108,6 +109,18 @@ cd backend
 
 Passwords are hashed with `bcrypt`. Access tokens are signed JWTs (HS256, 24h
 expiry) using `PyJWT`.
+
+## Resume Upload & Parsing
+
+- `POST /resumes/upload` — multipart PDF upload (max 5 MB, PDF only, auth required)
+- `GET /resumes` — list the current user's resumes
+- `GET /resumes/{id}` — one resume with extracted text metadata
+- `DELETE /resumes/{id}` — remove a resume and its stored file
+
+Pipeline: `pypdf` extracts raw text, then a spaCy `PhraseMatcher` against a
+curated skill taxonomy extracts canonical skills, with regex heuristics for
+email/phone/years-of-experience. Results are stored once at upload time in the
+`resumes` table (`parsed_data` JSONB) so reads never re-parse the PDF.
 
 ## License
 
