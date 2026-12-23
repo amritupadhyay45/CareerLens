@@ -113,31 +113,58 @@ def test_non_retryable_error_is_not_retried() -> None:
     assert len(seen) == 1
 
 
-def test_malformed_json_is_rejected() -> None:
-    client, _ = client_returning(httpx.Response(200, json=gemini_body("not json at all")))
+def test_malformed_json_is_rejected_after_one_retry() -> None:
+    bad = httpx.Response(200, json=gemini_body("not json at all"))
+    client, seen = client_returning(bad, bad)
     with pytest.raises(LLMResponseError):
         run(client)
+    assert len(seen) == llm_service.MAX_OUTPUT_ATTEMPTS
 
 
 def test_schema_violation_is_rejected() -> None:
-    bad = {**VALID_CONTENT, "resume_improvements": [{"section": "x", "suggestion": "y", "priority": "urgent"}]}
-    client, _ = client_returning(httpx.Response(200, json=gemini_body(bad)))
+    bad_content = {
+        **VALID_CONTENT,
+        "resume_improvements": [{"section": "x", "suggestion": "y", "priority": "urgent"}],
+    }
+    bad = httpx.Response(200, json=gemini_body(bad_content))
+    client, _ = client_returning(bad, bad)
     with pytest.raises(LLMResponseError):
         run(client)
 
 
 def test_truncated_output_is_rejected() -> None:
-    client, _ = client_returning(
-        httpx.Response(200, json=gemini_body(VALID_CONTENT, finish_reason="MAX_TOKENS"))
-    )
+    cut = httpx.Response(200, json=gemini_body(VALID_CONTENT, finish_reason="MAX_TOKENS"))
+    client, _ = client_returning(cut, cut)
     with pytest.raises(LLMResponseError):
         run(client)
+
+
+def test_one_bad_response_is_absorbed_by_the_retry() -> None:
+    client, seen = client_returning(
+        httpx.Response(200, json=gemini_body("not json at all")),
+        httpx.Response(200, json=gemini_body(VALID_CONTENT)),
+    )
+    assert run(client)["content"]["summary"] == "Solid backend base."
+    assert len(seen) == 2
 
 
 def test_missing_api_key_raises_not_configured(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "gemini_api_key", "")
     with pytest.raises(LLMNotConfiguredError):
         run(httpx.Client())
+
+
+def test_prompt_includes_todays_date_so_the_model_can_judge_resume_dates() -> None:
+    from datetime import date
+
+    prompt = build_prompt(
+        resume_text="Intern, May 2026 - July 2026",
+        job_title=None,
+        job_description="Need Python.",
+        analysis=ANALYSIS,
+    )
+    assert f"TODAY: {date.today().isoformat()}" in prompt
+    assert "TODAY" in llm_service.SYSTEM_INSTRUCTION
 
 
 def test_prompt_keeps_untrusted_text_inside_delimiters_and_truncates(

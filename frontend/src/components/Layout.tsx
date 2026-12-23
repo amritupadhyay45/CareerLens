@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../hooks/useAuth'
+import ThemeToggle from './ThemeToggle'
 
 const NAV_ITEMS = [
   { to: '/', label: 'Dashboard', end: true, icon: 'M3 12l9-9 9 9M5 10v10h5v-6h4v6h5V10' },
@@ -82,13 +83,16 @@ export default function Layout() {
               )}
             </div>
           </div>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="mt-3 w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-100"
-          >
-            Log out
-          </button>
+          <div className="mt-3 flex gap-2">
+            <ThemeToggle />
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="flex-1 rounded-md border border-slate-300 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-100"
+            >
+              Log out
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -104,6 +108,7 @@ export default function Layout() {
                 <span className="sr-only">{item.label}</span>
               </NavLink>
             ))}
+            <ThemeToggle className="ml-1 !h-8 !w-8" />
             <button
               type="button"
               onClick={handleLogout}

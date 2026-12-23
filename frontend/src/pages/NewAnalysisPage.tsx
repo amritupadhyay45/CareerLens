@@ -96,7 +96,7 @@ export default function NewAnalysisPage() {
 
         <div className="space-y-1">
           <label htmlFor="title" className="text-sm font-medium text-slate-700">
-            Job title <span className="text-slate-400">(optional)</span>
+            Job title <span className="text-slate-500">(optional)</span>
           </label>
           <input
             id="title"

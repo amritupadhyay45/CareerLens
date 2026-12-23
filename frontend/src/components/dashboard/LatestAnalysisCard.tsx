@@ -75,7 +75,7 @@ export default function LatestAnalysisCard({ latest }: { latest: LatestAnalysis 
           </div>
         </div>
       </div>
-      <p className="mt-5 text-xs text-slate-400">
+      <p className="mt-5 text-xs text-slate-500">
         Labels are visual guidance only; the score weights are heuristics, not calibrated
         hiring thresholds.
       </p>

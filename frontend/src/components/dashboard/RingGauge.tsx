@@ -35,7 +35,8 @@ export default function RingGauge({
             cy={size / 2}
             r={radius}
             fill="none"
-            stroke="#e2e8f0"
+            stroke="currentColor"
+            className="text-slate-200"
             strokeWidth={stroke}
           />
           <circle

@@ -4,6 +4,9 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.tsx'
 import AuthProvider from './context/AuthProvider.tsx'
+import { applyTheme, resolveTheme } from './lib/theme.ts'
+
+applyTheme(resolveTheme())
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

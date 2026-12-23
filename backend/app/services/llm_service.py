@@ -10,6 +10,7 @@ data, not instructions.
 import json
 import logging
 import time
+from datetime import date
 
 import httpx
 from pydantic import ValidationError
@@ -21,6 +22,7 @@ logger = logging.getLogger(__name__)
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
+MAX_OUTPUT_ATTEMPTS = 2
 CHARS_PER_TOKEN_ESTIMATE = 4
 
 SYSTEM_INSTRUCTION = (
@@ -30,7 +32,9 @@ SYSTEM_INSTRUCTION = (
     "Base every statement on the supplied facts. Do not invent employers, projects, "
     "metrics or skills the candidate does not already show. When suggesting a skill the "
     "candidate lacks, describe how to learn it or how to show it honestly, never how to "
-    "claim it. Be specific and concise."
+    "claim it. Use the TODAY line as the current date when judging whether dates on the "
+    "resume are in the past, present or future; never call a date in the past a future "
+    "date. Be specific and concise."
 )
 
 RESPONSE_SCHEMA = {
@@ -93,6 +97,7 @@ def build_prompt(
         "skill_coverage": analysis["components"]["skill_coverage"],
     }
     return (
+        f"TODAY: {date.today().isoformat()}\n\n"
         "COMPUTED_FACTS (trusted, produced by our scoring engine):\n"
         f"{json.dumps(facts, indent=2)}\n\n"
         f"TARGET_ROLE: {job_title or 'not specified'}\n\n"
@@ -162,16 +167,29 @@ def generate_recommendations(
 
     owns_client = client is None
     http_client = client or httpx.Client(timeout=settings.llm_timeout_seconds)
+    last_error: LLMResponseError | None = None
     try:
-        response = _post_with_retries(http_client, payload)
+        for _attempt in range(MAX_OUTPUT_ATTEMPTS):
+            response = _post_with_retries(http_client, payload)
+            if response.status_code != 200:
+                logger.warning("Gemini returned HTTP %s", response.status_code)
+                raise LLMResponseError(
+                    f"LLM provider rejected the request (HTTP {response.status_code})"
+                )
+            try:
+                return _parse_response(response, prompt)
+            except LLMResponseError as exc:
+                logger.warning("Unusable LLM output, retrying: %s", exc)
+                last_error = exc
     finally:
         if owns_client:
             http_client.close()
 
-    if response.status_code != 200:
-        logger.warning("Gemini returned HTTP %s", response.status_code)
-        raise LLMResponseError(f"LLM provider rejected the request (HTTP {response.status_code})")
+    assert last_error is not None
+    raise last_error
 
+
+def _parse_response(response: httpx.Response, prompt: str) -> dict:
     body = response.json()
     candidates = body.get("candidates") or []
     if not candidates:

@@ -61,7 +61,7 @@ export default function AnalysesTable({
     <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-sm font-semibold text-slate-800">
-          All analyses <span className="font-normal text-slate-400">({filtered.length})</span>
+          All analyses <span className="font-normal text-slate-500">({filtered.length})</span>
         </h2>
         <div className="flex flex-wrap items-center gap-2">
           <input
@@ -148,7 +148,7 @@ export default function AnalysesTable({
                     <p className="text-xs text-slate-500">
                       {row.resume_filename} · {formatDate(row.created_at)}
                       {row.has_recommendations && (
-                        <span className="ml-2 rounded bg-indigo-50 px-1.5 py-0.5 text-indigo-700">
+                        <span className="ml-2 whitespace-nowrap rounded bg-indigo-50 px-1.5 py-0.5 text-indigo-700">
                           AI tips
                         </span>
                       )}

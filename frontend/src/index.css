@@ -1,1 +1,94 @@
 @import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Dark theme.
+ *
+ * Tailwind v4 compiles colour utilities to CSS variables (bg-slate-100 uses
+ * var(--color-slate-100)). Re-declaring those variables under .dark re-themes
+ * every component without per-class `dark:` variants. Values are literals, not
+ * references, because Tailwind only emits the theme variables a project uses.
+ */
+.dark {
+  color-scheme: dark;
+
+  --color-slate-50: oklch(0.16 0.02 262);
+  --color-slate-100: oklch(0.26 0.025 262);
+  --color-slate-200: oklch(0.31 0.025 262);
+  --color-slate-300: oklch(0.38 0.025 262);
+  --color-slate-400: oklch(0.66 0.03 262);
+  --color-slate-500: oklch(0.74 0.03 262);
+  --color-slate-600: oklch(0.8 0.02 262);
+  --color-slate-700: oklch(0.86 0.015 262);
+  --color-slate-800: oklch(0.92 0.01 262);
+  --color-slate-900: oklch(0.97 0.005 262);
+
+  --color-green-50: oklch(0.72 0.19 150 / 0.14);
+  --color-green-200: oklch(0.72 0.19 150 / 0.35);
+  --color-green-800: oklch(0.87 0.14 150);
+
+  --color-red-50: oklch(0.7 0.2 25 / 0.14);
+  --color-red-200: oklch(0.7 0.2 25 / 0.35);
+  --color-red-700: oklch(0.8 0.13 25);
+  --color-red-800: oklch(0.84 0.11 25);
+
+  --color-indigo-50: oklch(0.65 0.2 277 / 0.18);
+  --color-indigo-100: oklch(0.65 0.2 277 / 0.28);
+  --color-indigo-700: oklch(0.84 0.1 277);
+
+  --color-amber-50: oklch(0.8 0.17 80 / 0.14);
+  --color-amber-200: oklch(0.8 0.17 80 / 0.35);
+  --color-amber-700: oklch(0.86 0.13 80);
+  --color-amber-800: oklch(0.88 0.12 80);
+
+  --color-sky-50: oklch(0.7 0.14 235 / 0.14);
+  --color-sky-200: oklch(0.7 0.14 235 / 0.35);
+  --color-sky-800: oklch(0.86 0.09 235);
+
+  --color-emerald-50: oklch(0.72 0.17 165 / 0.14);
+  --color-emerald-200: oklch(0.72 0.17 165 / 0.35);
+  --color-emerald-900: oklch(0.88 0.12 165);
+}
+
+/* bg-white is a surface here, but text-white must stay white (buttons), so
+   white cannot be remapped as a variable. */
+.dark .bg-white {
+  background-color: oklch(0.21 0.025 262);
+}
+
+/* Links and destructive text need lighter shades to stay readable. */
+.dark .text-indigo-600,
+.dark .hover\:text-indigo-600:hover {
+  color: oklch(0.78 0.13 277);
+}
+.dark .text-red-600 {
+  color: oklch(0.75 0.15 25);
+}
+
+/* Recharts draws with inline attributes; CSS overrides win over them. */
+.dark .recharts-cartesian-axis-tick-value,
+.dark .recharts-text {
+  fill: oklch(0.74 0.03 262);
+}
+.dark .recharts-cartesian-grid line,
+.dark .recharts-cartesian-axis-line,
+.dark .recharts-cartesian-axis-tick-line {
+  stroke: oklch(0.31 0.025 262);
+}
+.dark .recharts-radial-bar-background-sector {
+  fill: oklch(0.31 0.025 262);
+}
+.dark .recharts-default-tooltip {
+  background-color: oklch(0.21 0.025 262) !important;
+  border-color: oklch(0.31 0.025 262) !important;
+}
+.dark .recharts-tooltip-label,
+.dark .recharts-tooltip-item {
+  color: oklch(0.92 0.01 262) !important;
+}
+/* Legend text inherits the series colour inline; keep it neutral so it stays
+   readable (the swatch beside it still identifies the series). */
+.recharts-legend-item-text {
+  color: var(--color-slate-700) !important;
+}

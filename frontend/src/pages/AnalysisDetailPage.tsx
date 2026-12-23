@@ -41,7 +41,7 @@ function WeightedBar({
     <div className="space-y-1">
       <div className="flex justify-between text-sm">
         <span className="font-medium text-slate-700">
-          {label} <span className="text-slate-400">(weight {formatPercent(weight)})</span>
+          {label} <span className="text-slate-500">(weight {formatPercent(weight)})</span>
         </span>
         <span className="text-slate-600">{value === null ? 'n/a' : formatPercent(value)}</span>
       </div>
