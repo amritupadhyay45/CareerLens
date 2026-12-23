@@ -230,3 +230,43 @@ export interface Insights {
   job_signals: { work_policy: string[] }
   job_highlights: HighlightSpan[]
 }
+
+export interface QualityFinding {
+  ok: boolean
+  text: string
+}
+
+export interface QualityCategory {
+  key: string
+  title: string
+  score: number
+  max: number
+  applicable: boolean
+  status: 'good' | 'warn' | 'bad' | 'not_applicable'
+  findings: QualityFinding[]
+}
+
+export interface TimelineItem {
+  kind: 'experience' | 'education'
+  label: string
+  start: string
+  end: string
+  months: number
+  ongoing: boolean
+}
+
+export interface TimelineGap {
+  start: string
+  end: string
+  months: number
+}
+
+export interface QualityReport {
+  score: number
+  points: { earned: number; possible: number }
+  categories: QualityCategory[]
+  strengths: { category: string; text: string }[]
+  improvements: { category: string; text: string }[]
+  stats: { words: number; bullets: number; sections: string[] }
+  timeline: { items: TimelineItem[]; gaps: TimelineGap[] }
+}

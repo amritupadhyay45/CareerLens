@@ -121,6 +121,12 @@ export default function ResumesPage() {
                 </div>
                 <div className="flex gap-2 text-sm">
                   <Link
+                    to={`/resumes/${resume.id}/report`}
+                    className="rounded-md border border-slate-300 px-3 py-1.5 text-slate-700 hover:bg-slate-100"
+                  >
+                    Quality check
+                  </Link>
+                  <Link
                     to={`/analyses/new?resume=${resume.id}`}
                     className="rounded-md bg-indigo-50 px-3 py-1.5 font-medium text-indigo-700 hover:bg-indigo-100"
                   >

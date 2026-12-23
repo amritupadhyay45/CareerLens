@@ -8,10 +8,12 @@ from app.api.deps import get_current_user
 from app.core.config import settings
 from app.db.session import get_db
 from app.models.user import User
+from app.schemas.quality import QualityReport
 from app.schemas.resume import ResumeRead, ResumeSummary
 from app.services import resume_service
 from app.services.embedding_service import chunk_text, embed_texts
 from app.services.pdf_parser import PdfExtractionError, extract_text_from_pdf
+from app.services.resume_quality import build_quality_report
 from app.services.skill_extractor import parse_resume_text
 
 router = APIRouter(prefix="/resumes", tags=["resumes"])
@@ -86,6 +88,18 @@ def list_resumes(
 ) -> list[ResumeSummary]:
     resumes = resume_service.list_resumes_for_user(db, current_user.id)
     return [ResumeSummary.model_validate(r) for r in resumes]
+
+
+@router.get("/{resume_id}/quality", response_model=QualityReport)
+def get_resume_quality(
+    resume_id: uuid.UUID,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> dict:
+    resume = resume_service.get_resume_for_user(db, resume_id, current_user.id)
+    if resume is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Resume not found")
+    return build_quality_report(resume.extracted_text, resume.parsed_data)
 
 
 @router.get("/{resume_id}", response_model=ResumeRead)

@@ -6,6 +6,7 @@ import Spinner from './components/Spinner'
 import LoginPage from './pages/LoginPage'
 import NewAnalysisPage from './pages/NewAnalysisPage'
 import RegisterPage from './pages/RegisterPage'
+import ResumeReportPage from './pages/ResumeReportPage'
 import ResumesPage from './pages/ResumesPage'
 
 // Pages that import Recharts are lazy-loaded to keep the initial bundle small.
@@ -30,6 +31,7 @@ export default function App() {
           <Route element={<Layout />}>
             <Route index element={<DashboardPage />} />
             <Route path="resumes" element={<ResumesPage />} />
+            <Route path="resumes/:id/report" element={<ResumeReportPage />} />
             <Route path="analyses/new" element={<NewAnalysisPage />} />
             <Route path="analyses/:id" element={<AnalysisDetailPage />} />
           </Route>

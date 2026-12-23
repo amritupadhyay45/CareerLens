@@ -11,7 +11,7 @@ next one starts. A box is ticked only after that verification.
   - Keyword match score and experience match score (from dated roles)
   - Job description with matched and missing skills highlighted
   - Re-run an analysis with the latest engine
-- [ ] **B. Resume quality checks** (rule-based checklist, documented rubric)
+- [x] **B. Resume quality checks** (rule-based checklist, documented rubric)
   - Contact info, standard section headings, date format consistency,
     employment gaps, bullet use and length, summary length, resume length
   - Strengths and areas for improvement with points per category

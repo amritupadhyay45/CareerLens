@@ -167,6 +167,30 @@ it and never change `overall_score`):
 
 Roadmap and the list of ideas deliberately not built: `docs/ROADMAP.md`.
 
+## Resume quality check
+
+`GET /resumes/{id}/quality` scores a resume out of 100 against a published
+checklist of common best practices. It is **not** an ATS score: every applicant
+tracking system parses differently and none publish their rules. It measures
+structure and formatting, not how strong the experience is. The point values are
+hand-chosen and not fitted to hiring outcomes.
+
+| Category | Points | What is checked |
+| --- | --- | --- |
+| Contact information | 15 | email 5, phone 5, LinkedIn/GitHub/website URL 5 |
+| Section structure | 20 | Experience or Projects 8, Education 6, Skills 6 |
+| Summary | 10 | 20 to 90 words |
+| Bullet points | 20 | bullets used 8, 8 to 28 words each 6, action verbs 6 |
+| Quantified impact | 10 | share of bullets containing a number |
+| Dates | 10 | dated roles 5, one date style 5 |
+| Employment gaps | 5 | no gap over 6 months between dated roles |
+| Length | 5 | 250 to 900 words |
+| Parser-friendly text | 5 | few unreadable characters 2, 3+ standard headings 3 |
+
+A category that cannot be judged (for example gaps with a single role) is left
+out of the total rather than counted as zero. The report also draws a career
+timeline from the dates the parser could read.
+
 ## AI Recommendations
 
 `POST /analyses/{id}/recommendations` asks Gemini (`GEMINI_API_KEY`,

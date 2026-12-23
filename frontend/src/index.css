@@ -26,6 +26,7 @@
 
   --color-green-50: oklch(0.72 0.19 150 / 0.14);
   --color-green-200: oklch(0.72 0.19 150 / 0.35);
+  --color-green-700: oklch(0.8 0.16 150);
   --color-green-800: oklch(0.87 0.14 150);
 
   --color-red-50: oklch(0.7 0.2 25 / 0.14);

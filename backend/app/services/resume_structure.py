@@ -138,8 +138,12 @@ def _month_index(year: int, month: int | None, default_month: int) -> int:
     return year * 12 + ((month or default_month) - 1)
 
 
-def parse_date_ranges(text: str, today: date) -> list[DateRange]:
-    """Month-indexed ranges, clamped to today.
+def parse_date_ranges(text: str, today: date, *, clamp: bool = True) -> list[DateRange]:
+    """Month-indexed ranges.
+
+    With `clamp` (the default, used for experience totals) ranges are cut off at
+    today and ranges that start in the future are dropped. Without it, future
+    end dates are kept, which suits a timeline of an ongoing degree.
 
     A year with no month counts as January when starting and December when
     ending, so "2021 - 2023" is treated as three calendar years.
@@ -157,8 +161,11 @@ def parse_date_ranges(text: str, today: date) -> list[DateRange]:
             end_month = MONTH_NUMBERS[match["m2"][:3].lower()] if match["m2"] else None
             end = _month_index(int(match["y2"]), end_month, 12)
 
-        end = min(end, today_index)
-        if start > today_index or end < start:
+        if clamp:
+            end = min(end, today_index)
+            if start > today_index:
+                continue
+        if end < start:
             continue
         ranges.append(DateRange(start=start, end=end, label=match.group(0).strip()))
 
