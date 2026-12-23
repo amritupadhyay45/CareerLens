@@ -38,8 +38,10 @@ next one starts. A box is ticked only after that verification.
 
 - [x] **G. Testing and security** (rate limits, security headers, secret checks,
   frontend unit tests, repeatable browser tests)
-- [ ] **H. Docker and CI** (Dockerfiles, GitHub Actions)
-- [ ] **I. Deployment** (Vercel, Render; done by the owner later)
+- [x] **H. Docker and CI** (Dockerfiles, compose `app` profile, GitHub Actions, CodeQL,
+  Dependabot). Images were built and the browser suite passed against the containers.
+  The workflows pass `actionlint` but have not run on GitHub yet (the repo is not pushed).
+- [ ] **I. Deployment** (Vercel, Render). Skipped for now by the owner's choice.
 - [ ] **J. Portfolio** (README screenshots, architecture diagram, demo)
 
 ## Deliberately not built

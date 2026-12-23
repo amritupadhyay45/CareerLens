@@ -53,8 +53,16 @@ known vulnerabilities (`npm audit`).
   sandbox or per-file parsing timeout.
 - **A request body without a `Content-Length` header** (chunked) is not stopped by the size
   middleware; the upload route separately caps what it reads.
-- **No security headers on the frontend host yet.** They belong in the Vercel configuration
-  (Phase I).
+- **Security headers on the frontend depend on how it is hosted.** The Docker image
+  (`frontend/nginx/default.conf.template`) sends a Content-Security-Policy, `X-Frame-Options`,
+  `nosniff`, `Referrer-Policy` and `Permissions-Policy`. The policy allows inline styles only as
+  attributes (`style-src-attr`), because Recharts and React set them. If the static files are
+  served some other way (for example Vercel), the same headers must be configured there.
+  There is no HSTS on the nginx image because it serves plain http; terminate TLS in front of it
+  and send HSTS there.
+- **The compose stack is for local use.** It defaults to `ENVIRONMENT=development` with a fixed
+  demo `SECRET_KEY`, so it must not be exposed to the internet as it is. Set `ENVIRONMENT=production`,
+  a generated `SECRET_KEY` and https `CORS_ORIGINS` first; the backend refuses to start otherwise.
 - **Passwords are checked for length only**, not against lists of breached passwords.
 
 ## Reporting
