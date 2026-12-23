@@ -6,7 +6,7 @@ resume improvement suggestions.
 
 ## Status
 
-🚧 Phase 1 (project foundation) complete. See `.kiro` roadmap for upcoming phases.
+🚧 Phase 2 (backend engineering: SQLAlchemy models, JWT auth) complete.
 
 ## Architecture
 
@@ -66,6 +66,12 @@ cp .env.example .env   # adjust if needed
 API available at http://localhost:8000, interactive docs at
 http://localhost:8000/docs.
 
+Apply database migrations (first run, and after pulling new model changes):
+
+```bash
+./venv/bin/alembic upgrade head
+```
+
 ### 3. Start the frontend
 
 ```bash
@@ -85,10 +91,22 @@ App available at http://localhost:5173.
 
 ## Testing
 
+Tests run against a dedicated `careerlens_test` database (created automatically
+by `infra/init.sql` the first time the Postgres container initializes).
+
 ```bash
 cd backend
 ./venv/bin/pytest -q
 ```
+
+## Authentication
+
+- `POST /auth/register` — create a user (`email`, `password`, optional `full_name`)
+- `POST /auth/login` — OAuth2 password flow (form fields `username`, `password`), returns a JWT
+- `GET /auth/me` — returns the current user; requires `Authorization: Bearer <token>`
+
+Passwords are hashed with `bcrypt`. Access tokens are signed JWTs (HS256, 24h
+expiry) using `PyJWT`.
 
 ## License
 
