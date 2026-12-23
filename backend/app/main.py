@@ -17,3 +17,13 @@ app.add_middleware(
 
 app.include_router(health_router)
 app.include_router(auth_router)
+
+
+@app.get("/", tags=["health"])
+def root() -> dict:
+    return {
+        "name": settings.app_name,
+        "status": "ok",
+        "docs": "/docs",
+        "version": "0.1.0",
+    }

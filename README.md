@@ -85,6 +85,7 @@ App available at http://localhost:5173.
 
 ### 4. Verify the integration
 
+- `GET http://localhost:8000/` → API name/status/docs pointer
 - `GET http://localhost:8000/health` → `{"status": "ok"}`
 - `GET http://localhost:8000/health/db` → `{"status": "ok", "database": "connected"}`
 - Opening http://localhost:5173 shows a green "Backend status: online" indicator.
