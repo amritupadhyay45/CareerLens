@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-FROM python:3.11-slim
+FROM python:3.13-slim
 
 # CPU-only torch wheels: the default Linux wheel pulls in gigabytes of CUDA libraries.
 ENV PYTHONDONTWRITEBYTECODE=1 \
