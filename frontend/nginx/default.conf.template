@@ -1,0 +1,43 @@
+server {
+    listen 80;
+    server_name _;
+    root /usr/share/nginx/html;
+    index index.html;
+    server_tokens off;
+
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # Security headers. add_header is not inherited by a location that sets its own,
+    # so no location below uses add_header (caching uses `expires` instead).
+    #   style-src-attr 'unsafe-inline': Recharts and React set inline style attributes.
+    #   frame-src blob:: the resume preview shows a blob: PDF in an iframe.
+    #   connect-src: the browser may only call this page's origin and the API origin.
+    add_header Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ${API_ORIGIN}; frame-src blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header Permissions-Policy "camera=(), microphone=(), geolocation=()" always;
+
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    # Hashed build output never changes for a given file name.
+    location /assets/ {
+        expires 1y;
+        try_files $uri =404;
+    }
+
+    # Always revalidate the entry point so a new deploy is picked up.
+    location = /index.html {
+        expires -1;
+    }
+
+    # Single-page app: unknown paths serve index.html and React Router handles them.
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

@@ -1,10 +1,12 @@
 # macOS
 .DS_Store
-
 # IDE
 .vscode/*
 !.vscode/extensions.json
 .idea
-
 # Logs
 *.log
+# Local environment files (docker compose overrides); the .example files are committed
+/.env
+# Scratch space for tooling / agents
+/.agents/

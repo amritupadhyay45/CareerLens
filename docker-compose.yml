@@ -18,5 +18,58 @@ services:
       timeout: 5s
       retries: 10
 
+  # The app services only start with the "app" profile, so a plain `docker compose up -d`
+  # still starts just the database (the local-development workflow).
+  #   docker compose --profile app up -d --build
+  backend:
+    profiles: ["app"]
+    build:
+      context: ./backend
+    image: careerlens-backend:local
+    container_name: careerlens-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://careerlens:careerlens@db:5432/${BACKEND_DB_NAME:-careerlens}
+      # Compose runs the stack on your own machine over http, so it defaults to "development".
+      # Production needs https origins and a strong key; see docs/SECURITY.md.
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      SECRET_KEY: ${SECRET_KEY:-local-compose-only-secret-do-not-use-in-production}
+      CORS_ORIGINS: ${CORS_ORIGINS:-["http://localhost:3000"]}
+      TRUST_PROXY_HEADERS: ${TRUST_PROXY_HEADERS:-false}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      LOGIN_ATTEMPTS_PER_IP: ${LOGIN_ATTEMPTS_PER_IP:-10}
+      LOGIN_FAILURES_PER_EMAIL_AND_IP: ${LOGIN_FAILURES_PER_EMAIL_AND_IP:-5}
+      LOGIN_FAILURES_PER_EMAIL: ${LOGIN_FAILURES_PER_EMAIL:-20}
+      REGISTER_PER_IP_PER_HOUR: ${REGISTER_PER_IP_PER_HOUR:-5}
+      UPLOAD_PER_USER_PER_HOUR: ${UPLOAD_PER_USER_PER_HOUR:-20}
+      ANALYSIS_PER_USER_PER_HOUR: ${ANALYSIS_PER_USER_PER_HOUR:-30}
+    ports:
+      - "${BACKEND_PORT:-8000}:8000"
+    volumes:
+      - careerlens_uploads:/app/uploads
+
+  frontend:
+    profiles: ["app"]
+    build:
+      context: ./frontend
+      args:
+        # Compiled into the JS bundle, so it must be the address the *browser* uses.
+        VITE_API_URL: ${PUBLIC_API_URL:-http://localhost:8000}
+    image: careerlens-frontend:local
+    container_name: careerlens-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      # Allowed in the Content-Security-Policy connect-src; keep equal to PUBLIC_API_URL.
+      API_ORIGIN: ${PUBLIC_API_URL:-http://localhost:8000}
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+
 volumes:
   careerlens_pgdata:
+  careerlens_uploads:
