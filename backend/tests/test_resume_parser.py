@@ -60,6 +60,19 @@ def test_parse_resume_text_extracts_structured_data() -> None:
     assert parsed["skill_count"] == len(parsed["skills"])
 
 
+def test_cv_and_core_cs_skills_are_extracted() -> None:
+    parsed = parse_resume_text(
+        "Skills: OpenCV, MediaPipe, Matplotlib, Generative AI, Operating Systems, DBMS"
+    )
+    for skill in ["OpenCV", "MediaPipe", "Matplotlib", "Generative AI", "Operating Systems", "DBMS"]:
+        assert skill in parsed["skills"]
+
+
+def test_years_of_experience_is_none_when_not_stated() -> None:
+    parsed = parse_resume_text("Development Intern, May 2026 - July 2026")
+    assert parsed["years_of_experience"] is None
+
+
 def test_lowercase_express_verb_is_not_a_skill() -> None:
     parsed = parse_resume_text("We express our ideas clearly in code reviews.")
     assert "Express" not in parsed["skills"]
